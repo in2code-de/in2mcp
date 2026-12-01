@@ -49,6 +49,9 @@ exposes `tools`, `resources` and `prompts`, the LLM decides when to call them.
 - **OAuth or api key**: OAuth with PKCE for claude.ai, ChatGPT, Gemini and Claude Desktop - every user connects with
   their own backend login including multi factor authentication and may grant read access only. An api key for
   scripts and clients without a browser.
+- **Automated tests**: more than 700 unit and functional tests run on every push with PHP 8.2 to 8.4 and with
+  TYPO3 13.4 and 14.3, covering the tools as administrator and as editor, permissions, denied tables,
+  authentication and OAuth.
 
 ## Quick start
 
