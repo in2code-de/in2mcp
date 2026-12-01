@@ -44,7 +44,7 @@ jobs:
       - name: "Run PHP CS Fixer"
         run: "composer test:php:cs"
   unit-tests:
-    name: "PHP Unit Tests"
+    name: "PHP Unit Tests (TYPO3 ${{ matrix.typo3-version }})"
     runs-on: ubuntu-26.04
     needs: php-lint
     steps:
@@ -57,7 +57,7 @@ jobs:
           coverage: none
           tools: composer:v2
       - name: "Composer Update"
-        run: "composer update --no-progress"
+        run: "composer update --no-progress --with 'typo3/cms-core:${{ matrix.typo3-version }}'"
       - name: "Run Unit Tests"
         run: "composer test:unit"
     strategy:
@@ -67,8 +67,11 @@ jobs:
           - 8.2
           - 8.3
           - 8.4
+        typo3-version:
+          - ^13.4
+          - ^14.3
   functional-tests:
-    name: "PHP Functional Tests"
+    name: "PHP Functional Tests (TYPO3 ${{ matrix.typo3-version }})"
     runs-on: ubuntu-26.04
     needs: php-lint
     steps:
@@ -82,7 +85,7 @@ jobs:
           coverage: none
           tools: composer:v2
       - name: "Composer Update"
-        run: "composer update --no-progress"
+        run: "composer update --no-progress --with 'typo3/cms-core:${{ matrix.typo3-version }}'"
       - name: "Run Functional Tests"
         run: "composer test:functional"
     strategy:
@@ -92,3 +95,6 @@ jobs:
           - 8.2
           - 8.3
           - 8.4
+        typo3-version:
+          - ^13.4
+          - ^14.3

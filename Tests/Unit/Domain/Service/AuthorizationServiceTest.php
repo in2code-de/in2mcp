@@ -10,10 +10,9 @@ use In2code\In2mcp\Domain\Service\AuthorizationService;
 use In2code\In2mcp\Domain\Service\OAuthClientService;
 use In2code\In2mcp\Exception\OAuthException;
 use In2code\In2mcp\Exception\OAuthRedirectException;
+use In2code\In2mcp\Tests\Unit\Fixtures\MemoryCache;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Cache\Backend\TransientMemoryBackend;
-use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
 use TYPO3\CMS\Core\Crypto\Random;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -46,7 +45,7 @@ final class AuthorizationServiceTest extends UnitTestCase
             }
         );
         $this->subject = new AuthorizationService(
-            new VariableFrontend('in2mcp_oauth_test', new TransientMemoryBackend()),
+            MemoryCache::create('in2mcp_oauth_test'),
             $clientService,
             new Random()
         );

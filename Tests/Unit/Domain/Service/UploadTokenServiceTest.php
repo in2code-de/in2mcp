@@ -6,9 +6,9 @@ namespace In2code\In2mcp\Tests\Unit\Domain\Service;
 
 use In2code\In2mcp\Domain\Model\UploadToken;
 use In2code\In2mcp\Domain\Service\UploadTokenService;
+use In2code\In2mcp\Tests\Unit\Fixtures\MemoryCache;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Cache\Backend\TransientMemoryBackend;
 use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
 use TYPO3\CMS\Core\Crypto\Random;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -24,7 +24,7 @@ final class UploadTokenServiceTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->cache = new VariableFrontend('in2mcp_upload_test', new TransientMemoryBackend());
+        $this->cache = MemoryCache::create('in2mcp_upload_test');
         $this->subject = new UploadTokenService($this->cache, new Random());
     }
 

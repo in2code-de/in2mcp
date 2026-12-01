@@ -10,7 +10,6 @@ use In2code\In2mcp\Domain\Repository\OAuthGrantRepository;
 use In2code\In2mcp\Domain\Service\ApiKeyService;
 use In2code\In2mcp\Domain\Service\OAuthTokenService;
 use In2code\In2mcp\Middleware\McpServer;
-use Mcp\Schema\RequestMeta;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -23,6 +22,10 @@ final class McpServerTest extends AbstractMiddlewareTestCase
     private const ENDPOINT_URL = 'https://typo3-testing.local/typo3/mcp';
     private const PROTOCOL_VERSION = '2025-06-18';
     private const STATELESS_PROTOCOL_VERSION = '2026-07-28';
+    // RequestMeta of mcp/sdk moved from Mcp\Server\Stateless (0.9) to Mcp\Schema (0.10)
+    private const META_PROTOCOL_VERSION = 'io.modelcontextprotocol/protocolVersion';
+    private const META_CLIENT_CAPABILITIES = 'io.modelcontextprotocol/clientCapabilities';
+    private const META_CLIENT_INFO = 'io.modelcontextprotocol/clientInfo';
     private const SESSION_HEADER = 'Mcp-Session-Id';
     private const REGISTERED_TOOLS = 33;
     private const RATE_LIMITED_ADDRESS = '203.0.113.20';
@@ -494,9 +497,9 @@ final class McpServerTest extends AbstractMiddlewareTestCase
         array $parameters = []
     ): ServerRequestInterface {
         $parameters['_meta'] = [
-            RequestMeta::PROTOCOL_VERSION => self::STATELESS_PROTOCOL_VERSION,
-            RequestMeta::CLIENT_CAPABILITIES => (object)[],
-            RequestMeta::CLIENT_INFO => ['name' => 'functional-test', 'version' => '1.0'],
+            self::META_PROTOCOL_VERSION => self::STATELESS_PROTOCOL_VERSION,
+            self::META_CLIENT_CAPABILITIES => (object)[],
+            self::META_CLIENT_INFO => ['name' => 'functional-test', 'version' => '1.0'],
         ];
         $message = ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $parameters];
 
