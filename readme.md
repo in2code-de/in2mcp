@@ -3,7 +3,7 @@
 Turns a TYPO3 installation into a **Model Context Protocol (MCP) server**, so that MCP clients like
 Claude (Desktop, Web, Code), Gemini or ChatGPT can connect to the CMS and work on it - reading the page tree,
 inspecting existing content and creating or editing records within the permissions of the connected
-backend user.
+backend user - with a focus on security.
 
 Example usage from ChatGPT in Browser to create a new page in your TYPO3:
 ![screenshot_chatgpt.png](Documentation/Images/screenshot_chatgpt.png)
@@ -17,6 +17,7 @@ Ready created frontend without the need of a backend login:
 ## Table of Contents
 
 - [Introduction](#introduction)
+- [Why in2mcp](#why-in2mcp)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
@@ -31,6 +32,23 @@ Ready created frontend without the need of a backend login:
 MCP knows three roles: a **host** (the chat application), a **client** (the connector inside the host)
 and a **server** (the system that offers the capabilities). in2mcp is the **server** part: TYPO3
 exposes `tools`, `resources` and `prompts`, the LLM decides when to call them.
+
+## Why in2mcp
+
+- **Security first**: no permission concept of its own - every request runs as a TYPO3 backend user through page
+  and file mounts, page permissions and the DataHandler. Tables with authentication data are refused even for
+  administrators, further tables (for example with personal data) can be denied by configuration, client addresses
+  can be restricted and failing authentications are rate limited. Every risky feature is off by default.
+  See [Permissions](#permissions).
+- **Large range of functions**: more than 30 tools to read and change pages, content elements, records of any
+  table, translations, files and file references, to resolve urls, find references, sort content and clear caches -
+  see [Tools](#tools).
+- **With or without workspaces**: without EXT:workspaces every change goes live directly. With workspaces a client
+  works in the workspace of the user, can list and switch workspaces, and changes can be reviewed and published in
+  the backend before visitors see them.
+- **OAuth or api key**: OAuth with PKCE for claude.ai, ChatGPT, Gemini and Claude Desktop - every user connects with
+  their own backend login including multi factor authentication and may grant read access only. An api key for
+  scripts and clients without a browser.
 
 ## Quick start
 
