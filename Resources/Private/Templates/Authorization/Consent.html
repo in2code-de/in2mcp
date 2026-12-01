@@ -25,7 +25,7 @@
                     <f:be.infobox
                         title="{f:translate(key: '{ll}noAccess.title')}"
                         message="{f:translate(key: '{ll}noAccess.message', arguments: {0: username})}"
-                        state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::WARNING')}"
+                        state="{warningState}"
                     />
                 </f:else>
             </f:if>
@@ -63,7 +63,7 @@
             <h1><f:translate key="{ll}expired.title" /></h1>
             <f:be.infobox
                 message="{f:translate(key: '{ll}expired.message')}"
-                state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::WARNING')}"
+                state="{warningState}"
             />
         </f:else>
     </f:if>

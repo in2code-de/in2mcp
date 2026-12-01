@@ -15,6 +15,7 @@ use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Core\FormProtection\FormProtectionFactory;
 use TYPO3\CMS\Core\Http\RedirectResponse;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 
 /**
  * The consent page of the OAuth authorization. The route is "public" only so that its url needs no backend token,
@@ -113,6 +114,7 @@ readonly class AuthorizationController
             'username' => $this->backendUserService->getBackendUser()->user['username'] ?? '',
             'siteName' => $GLOBALS['TYPO3_CONF_VARS']['SYS']['sitename'] ?? '',
             'hasMcpAccess' => $this->backendUserService->hasMcpAccess(),
+            'warningState' => ContextualFeedbackSeverity::WARNING->value,
         ]);
         return $view->renderResponse(self::TEMPLATE)->withStatus($status);
     }
