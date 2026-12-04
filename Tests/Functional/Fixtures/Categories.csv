@@ -1,0 +1,16 @@
+"sys_category"
+,"uid","pid","title","parent","sys_language_uid"
+,1,2,"First category",0,0
+,2,2,"Second category",0,0
+,3,2,"Third category",0,0
+"tx_news_domain_model_news"
+,"uid","pid","title","categories","sys_language_uid"
+,10,2,"News with categories",2,0
+"tt_content"
+,"uid","pid","sorting","CType","header","colPos","categories","sys_language_uid"
+,30,2,1024,"text","Element with a category",0,1,0
+"sys_category_record_mm"
+,"uid_local","uid_foreign","tablenames","fieldname","sorting","sorting_foreign"
+,2,10,"tx_news_domain_model_news","categories",1,1
+,1,10,"tx_news_domain_model_news","categories",1,2
+,3,30,"tt_content","categories",1,1

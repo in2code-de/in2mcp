@@ -17,7 +17,9 @@ use TYPO3\CMS\Core\Schema\Field\FlexFormFieldType;
 use TYPO3\CMS\Core\Schema\Field\InlineFieldType;
 use TYPO3\CMS\Core\Schema\Field\LinkFieldType;
 use TYPO3\CMS\Core\Schema\Field\PasswordFieldType;
+use TYPO3\CMS\Core\Schema\Field\RelationalFieldTypeInterface;
 use TYPO3\CMS\Core\Schema\Field\StaticSelectFieldType;
+use TYPO3\CMS\Core\Schema\RelationshipType;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 
@@ -328,6 +330,25 @@ class TcaService
             }
         }
         return $relations;
+    }
+
+    /**
+     * Fields whose relations live in an intermediate table, like the categories of a record. Their database column
+     * holds the number of relations only.
+     *
+     * @return array<string, FieldTypeInterface>
+     */
+    public function getManyToManyFields(string $table): array
+    {
+        $fields = [];
+        foreach ($this->getSchema($table)?->getFields() ?? [] as $field) {
+            if ($field instanceof RelationalFieldTypeInterface
+                && $field->getRelationshipType() === RelationshipType::ManyToMany
+            ) {
+                $fields[$field->getName()] = $field;
+            }
+        }
+        return $fields;
     }
 
     /**

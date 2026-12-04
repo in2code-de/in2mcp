@@ -67,6 +67,19 @@ readonly class WorkspaceService
     }
 
     /**
+     * Uid of the version of a live record in the current workspace, or the live uid when there is none. Relations
+     * in an intermediate table are stored for the version itself.
+     */
+    public function getVersionUid(string $table, int $liveUid): int
+    {
+        $workspaceId = $this->getWorkspaceId();
+        $version = $workspaceId === self::LIVE_WORKSPACE
+            ? false
+            : BackendUtility::getWorkspaceVersionOfRecord($workspaceId, $table, $liveUid, 'uid');
+        return is_array($version) ? (int)$version['uid'] : $liveUid;
+    }
+
+    /**
      * @param array<int, array<string, mixed>> $records
      * @return list<array<string, mixed>>
      */

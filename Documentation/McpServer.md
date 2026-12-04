@@ -490,6 +490,13 @@ A file field is the same kind of field: its children are the records in `sys_fil
 list of its reference uids as well, and a write that would move a reference away from another record is refused.
 File references are created with `add_file_reference`, never with `add_child_record`.
 
+A field with an intermediate (MM) table - the `categories` of pages, content elements and news, or a `group` or
+`select` field with `MM` - has the same two faces: its column holds the **number** of relations. Every read
+resolves it through the core `RelationHandler`, so `get_record` answers `"categories": "2,1"` in the order an
+editor sees them, and in a workspace the relations of the version. That list can be written to another record
+unchanged - to give a new news the categories of an existing one, read them and pass them on. A field that may
+relate to several tables lists `table_uid` pairs.
+
 Whose child a record is, is decided by the uid of the parent **and** - where the TCA defines them - by the
 parent table in `foreign_table_field` and the values of `foreign_match_fields`. A child table shared by several
 tables or fields (like `sys_file_reference`, which tells its parents apart by `tablenames` and `fieldname`)
@@ -996,6 +1003,8 @@ not name the internal address a host resolved to.
 | `Service\UploadTokenService`   | One-time tokens of the upload endpoint, stored as hash                          |
 | `Service\UrlValidationService` | The only guard on the one outgoing request this extension makes                 |
 | `Service\InlineRelationService`| Translates between the child counter and the list of child uids                 |
+| `Service\ManyToManyRelationService` | Replaces the relation counter of an MM field with the related uids         |
+| `Service\RecordPreparationService` | Cleans up a record and resolves its inline and MM fields for every read    |
 | `Repository\ReferenceRepository` | Reads `sys_refindex` for `find_references`, which filters by permissions     |
 | `Service\PagedScanService`     | Pages through rows that are filtered by permissions after reading them          |
 | `Service\FieldSelectionService`| Reduces a returned record to the requested fields                               |

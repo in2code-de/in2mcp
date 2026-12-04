@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace In2code\In2mcp\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
-use In2code\In2mcp\Domain\Service\InlineRelationService;
+use In2code\In2mcp\Domain\Service\RecordPreparationService;
 use In2code\In2mcp\Domain\Service\TcaService;
 use In2code\In2mcp\Domain\Service\WorkspaceService;
 use TYPO3\CMS\Core\Database\Connection;
@@ -27,7 +27,7 @@ readonly class ContentRepository
         private RecordQueryBuilderFactory $recordQueryBuilderFactory,
         private TcaService $tcaService,
         private WorkspaceService $workspaceService,
-        private InlineRelationService $inlineRelationService,
+        private RecordPreparationService $recordPreparationService,
     ) {
     }
 
@@ -214,9 +214,6 @@ readonly class ContentRepository
      */
     private function prepareContentElement(array $contentElement): array
     {
-        return $this->inlineRelationService->resolveRecord(
-            self::TABLE_NAME,
-            $this->tcaService->cleanUpRecord(self::TABLE_NAME, $contentElement)
-        );
+        return $this->recordPreparationService->prepare(self::TABLE_NAME, $contentElement);
     }
 }

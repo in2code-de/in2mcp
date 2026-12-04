@@ -6,7 +6,7 @@ namespace In2code\In2mcp\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
 use In2code\In2mcp\Domain\Service\EmptyFieldService;
-use In2code\In2mcp\Domain\Service\InlineRelationService;
+use In2code\In2mcp\Domain\Service\RecordPreparationService;
 use In2code\In2mcp\Domain\Service\TcaService;
 use In2code\In2mcp\Domain\Service\WorkspaceService;
 use In2code\In2mcp\Exception\ToolExecutionException;
@@ -29,7 +29,7 @@ readonly class RecordRepository
     public function __construct(
         private RecordQueryBuilderFactory $recordQueryBuilderFactory,
         private TcaService $tcaService,
-        private InlineRelationService $inlineRelationService,
+        private RecordPreparationService $recordPreparationService,
         private WorkspaceService $workspaceService,
         private EmptyFieldService $emptyFieldService,
     ) {
@@ -55,10 +55,7 @@ readonly class RecordRepository
             return null;
         }
 
-        return $this->inlineRelationService->resolveRecord(
-            $table,
-            $this->tcaService->cleanUpRecord($table, $record)
-        );
+        return $this->recordPreparationService->prepare($table, $record);
     }
 
     /**
@@ -142,10 +139,7 @@ readonly class RecordRepository
         $records = $queryBuilder->executeQuery()->fetchAllAssociative();
 
         return array_map(
-            fn (array $record): array => $this->inlineRelationService->resolveRecord(
-                $table,
-                $this->tcaService->cleanUpRecord($table, $record)
-            ),
+            fn (array $record): array => $this->recordPreparationService->prepare($table, $record),
             $this->workspaceService->overlayRecords($table, $records)
         );
     }
