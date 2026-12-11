@@ -24,6 +24,7 @@ final class ConfigurationServiceTest extends UnitTestCase
         'oauthClientMetadataDocuments' => '0',
         'apiKeyAuthentication' => '1',
         'mcpServerAllowedIps' => '*',
+        'mcpServerAllowAdministrators' => '0',
         'deniedTables' => '',
     ];
 
@@ -184,6 +185,16 @@ final class ConfigurationServiceTest extends UnitTestCase
         $this->configure([]);
 
         self::assertFalse($this->subject->isPreviewLinkActivated());
+    }
+
+    #[Test]
+    public function isAdministratorAccessAllowedReadsSwitch(): void
+    {
+        $this->configure(['mcpServerAllowAdministrators' => '0']);
+        self::assertFalse($this->subject->isAdministratorAccessAllowed());
+
+        $this->configure(['mcpServerAllowAdministrators' => '1']);
+        self::assertTrue($this->subject->isAdministratorAccessAllowed());
     }
 
     #[Test]

@@ -174,6 +174,15 @@ readonly class ConfigurationService
         return (bool)$this->get('apiKeyAuthentication');
     }
 
+    /**
+     * An administrator is not restricted by page, file or table permissions, so a leaked api key or token of one
+     * opens the whole installation - administrators are refused unless an installation allows them deliberately.
+     */
+    public function isAdministratorAccessAllowed(): bool
+    {
+        return (bool)$this->get('mcpServerAllowAdministrators');
+    }
+
     public function isFileUploadActivated(): bool
     {
         return (bool)$this->get('fileUpload');

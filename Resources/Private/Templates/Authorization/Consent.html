@@ -22,9 +22,17 @@
                     <p><f:translate key="{ll}redirect" arguments="{0: authorizationRequest.redirectHost}" /></p>
                 </f:then>
                 <f:else>
+                    <f:if condition="{isAdministrator}">
+                        <f:then>
+                            <f:variable name="noAccessMessage" value="{f:translate(key: '{ll}noAccess.administrator', arguments: {0: username})}" />
+                        </f:then>
+                        <f:else>
+                            <f:variable name="noAccessMessage" value="{f:translate(key: '{ll}noAccess.message', arguments: {0: username})}" />
+                        </f:else>
+                    </f:if>
                     <f:be.infobox
                         title="{f:translate(key: '{ll}noAccess.title')}"
-                        message="{f:translate(key: '{ll}noAccess.message', arguments: {0: username})}"
+                        message="{noAccessMessage}"
                         state="{warningState}"
                     />
                 </f:else>

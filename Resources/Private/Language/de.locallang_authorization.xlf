@@ -51,6 +51,10 @@
                 <source>None of the backend groups of "%s" allows MCP clients. An administrator can switch this on with the custom option "MCP server (in2mcp)" of a group.</source>
                 <target>Keine der Backend-Gruppen von „%s“ erlaubt MCP-Clients. Ein Administrator kann das über die Custom Option „MCP server (in2mcp)“ einer Gruppe freischalten.</target>
             </trans-unit>
+            <trans-unit id="noAccess.administrator">
+                <source>"%s" is an administrator, and administrators may not use MCP clients in this installation. This can be switched on with the setting "Allow administrators" (mcpServerAllowAdministrators) in the extension configuration of in2mcp.</source>
+                <target>„%s“ ist Administrator, und Administratoren dürfen in dieser Installation keine MCP-Clients verwenden. Freischalten lässt sich das mit der Einstellung „Allow administrators“ (mcpServerAllowAdministrators) in der Extension-Konfiguration von in2mcp.</target>
+            </trans-unit>
             <trans-unit id="expired.title">
                 <source>This authorization is no longer valid</source>
                 <target>Diese Freigabe ist nicht mehr gültig</target>

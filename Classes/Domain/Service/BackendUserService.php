@@ -18,6 +18,10 @@ use TYPO3\CMS\Core\Type\Bitmask\Permission;
  */
 class BackendUserService
 {
+    public function __construct(private readonly ConfigurationService $configurationService)
+    {
+    }
+
     /**
      * @throws UserNotFoundException
      */
@@ -48,13 +52,18 @@ class BackendUserService
     }
 
     /**
-     * Administrators always, editors by the custom option of one of their groups
+     * Editors by the custom option of one of their groups, administrators only if the installation allows them -
+     * check() alone would answer true for every administrator
      *
      * @throws UserNotFoundException
      */
     public function hasMcpAccess(): bool
     {
-        return $this->getBackendUser()->check(
+        $backendUser = $this->getBackendUser();
+        if ($backendUser->isAdmin()) {
+            return $this->configurationService->isAdministratorAccessAllowed();
+        }
+        return $backendUser->check(
             'custom_options',
             BackendUserAuthenticator::PERMISSION_OPTIONS . ':' . BackendUserAuthenticator::PERMISSION_ACCESS
         );

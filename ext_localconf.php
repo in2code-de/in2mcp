@@ -52,7 +52,8 @@ $GLOBALS['TYPO3_CONF_VARS']['SYS']['passwordPolicies'][BackendUserRepository::AP
 ];
 
 /**
- * MCP is opened to editors per backend group ("Custom module options"), administrators always have it
+ * MCP is opened to editors per backend group ("Custom module options"), to administrators only by the setting
+ * mcpServerAllowAdministrators
  */
 $GLOBALS['TYPO3_CONF_VARS']['BE']['customPermOptions'][BackendUserAuthenticator::PERMISSION_OPTIONS] = [
     'header' => 'LLL:EXT:in2mcp/Resources/Private/Language/locallang_db.xlf:custom_options.header',
