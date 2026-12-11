@@ -167,6 +167,24 @@ final class McpServerTest extends AbstractMiddlewareTestCase
     }
 
     #[Test]
+    public function administratorIsRefusedWhileAdministratorsAreNotAllowed(): void
+    {
+        $this->denyAdministrators();
+
+        $response = $this->process($this->createRequest($this->createApiKey('admin'), 'initialize'));
+
+        self::assertSame(401, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function editorWithMcpAccessIsAcceptedWhileAdministratorsAreNotAllowed(): void
+    {
+        $this->denyAdministrators();
+
+        self::assertNotSame('', $this->initialize($this->createApiKey('editor')));
+    }
+
+    #[Test]
     public function tooManyFailedAuthenticationsBlockEvenAValidApiKey(): void
     {
         $this->limitFailedAuthentications();
@@ -349,6 +367,16 @@ final class McpServerTest extends AbstractMiddlewareTestCase
     }
 
     #[Test]
+    public function accessTokenOfAdministratorIsRefusedWhileAdministratorsAreNotAllowed(): void
+    {
+        $this->enableOAuth();
+        $this->denyAdministrators();
+        $accessToken = $this->issueAccessToken(self::ADMIN, AccessScope::Write);
+
+        self::assertSame(401, $this->listTools($accessToken)->getStatusCode());
+    }
+
+    #[Test]
     public function apiKeyIsRefusedWhileApiKeysAreSwitchedOff(): void
     {
         $apiKey = $this->createApiKey('admin');
@@ -385,6 +413,11 @@ final class McpServerTest extends AbstractMiddlewareTestCase
     private function enableOAuth(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['in2mcp']['oauth'] = '1';
+    }
+
+    private function denyAdministrators(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['in2mcp']['mcpServerAllowAdministrators'] = '0';
     }
 
     private function issueAccessToken(int $userUid, AccessScope $scope): string

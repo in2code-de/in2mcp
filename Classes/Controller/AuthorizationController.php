@@ -114,6 +114,7 @@ readonly class AuthorizationController
             'username' => $this->backendUserService->getBackendUser()->user['username'] ?? '',
             'siteName' => $GLOBALS['TYPO3_CONF_VARS']['SYS']['sitename'] ?? '',
             'hasMcpAccess' => $this->backendUserService->hasMcpAccess(),
+            'isAdministrator' => $this->backendUserService->isAdmin(),
             'warningState' => ContextualFeedbackSeverity::WARNING->value,
         ]);
         return $view->renderResponse(self::TEMPLATE)->withStatus($status);

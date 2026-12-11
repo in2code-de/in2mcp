@@ -77,6 +77,31 @@ final class AuthorizationControllerTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function consentPageExplainsToAnAdministratorThatAdministratorsAreNotAllowed(): void
+    {
+        $this->denyAdministrators();
+        $this->loginAs(self::ADMIN);
+
+        $body = (string)$this->show($this->storeRequest())->getBody();
+
+        self::assertStringNotContainsString('value="allow"', $body);
+        self::assertStringContainsString('value="deny"', $body);
+        self::assertStringContainsString('mcpServerAllowAdministrators', $body);
+        self::assertStringNotContainsString('None of the backend groups', $body);
+    }
+
+    #[Test]
+    public function consentPageOffersApprovalToAnAdministratorWhileAdministratorsAreAllowed(): void
+    {
+        $this->loginAs(self::ADMIN);
+
+        $body = (string)$this->show($this->storeRequest())->getBody();
+
+        self::assertStringContainsString('value="allow"', $body);
+        self::assertStringNotContainsString('mcpServerAllowAdministrators', $body);
+    }
+
+    #[Test]
     public function approvalRedirectsWithACodeForTheLoggedInUser(): void
     {
         $this->loginAs(self::EDITOR);
@@ -133,6 +158,21 @@ final class AuthorizationControllerTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function approvalOfAnAdministratorIsTurnedIntoADenialWhileAdministratorsAreNotAllowed(): void
+    {
+        $this->denyAdministrators();
+        $this->loginAs(self::ADMIN);
+        $identifier = $this->storeRequest();
+
+        $parameters = $this->getRedirectParameters(
+            $this->decide($identifier, $this->getFormToken($identifier), 'allow', 'write')
+        );
+
+        self::assertSame('access_denied', $parameters['error']);
+        self::assertArrayNotHasKey('code', $parameters);
+    }
+
+    #[Test]
     public function decisionWithoutValidFormTokenIsRefusedAndKeepsTheRequest(): void
     {
         $this->loginAs(self::EDITOR);
@@ -164,6 +204,11 @@ final class AuthorizationControllerTest extends AbstractFunctionalTestCase
         $this->decide($identifier, $formToken, 'allow', 'write');
 
         self::assertSame(400, $this->decide($identifier, $formToken, 'allow', 'write')->getStatusCode());
+    }
+
+    private function denyAdministrators(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['in2mcp']['mcpServerAllowAdministrators'] = '0';
     }
 
     private function storeRequest(): string
