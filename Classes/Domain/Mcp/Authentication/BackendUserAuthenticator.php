@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace In2code\In2mcp\Domain\Mcp\Authentication;
 
+use In2code\In2mcp\Domain\Service\BackendUserService;
 use In2code\In2mcp\Exception\UserNotFoundException;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -31,7 +32,8 @@ class BackendUserAuthenticator
     public function __construct(
         protected readonly LoggerInterface $logger,
         protected readonly LanguageServiceFactory $languageServiceFactory,
-        protected readonly Context $context
+        protected readonly Context $context,
+        protected readonly BackendUserService $backendUserService
     ) {
     }
 
@@ -155,22 +157,34 @@ class BackendUserAuthenticator
 
     /**
      * An api key alone is not enough: MCP is opened to editors by their backend group, so an editor does not get
-     * it just because somebody created a key. check() answers true for administrators.
+     * it just because somebody created a key, and to administrators only by the setting mcpServerAllowAdministrators.
+     * The rule itself lives in BackendUserService, which reads the user that authenticate() has just set globally.
      *
      * @throws UserNotFoundException
      */
     protected function assertMcpAccess(BackendUserAuthentication $backendUserAuthentication): void
     {
-        $permission = self::PERMISSION_OPTIONS . ':' . self::PERMISSION_ACCESS;
-        if ($backendUserAuthentication->check('custom_options', $permission) === false) {
-            $userIdentifier = (int)($backendUserAuthentication->user['uid'] ?? 0);
-            $this->removeSession($backendUserAuthentication);
+        if ($this->backendUserService->hasMcpAccess()) {
+            return;
+        }
+
+        $userIdentifier = (int)($backendUserAuthentication->user['uid'] ?? 0);
+        // Read before the session is removed, logging off empties the user
+        $isAdministrator = $backendUserAuthentication->isAdmin();
+        $this->removeSession($backendUserAuthentication);
+        if ($isAdministrator) {
             throw new UserNotFoundException(
-                'MCP: Backend user ' . $userIdentifier . ' has a credential, but none of its groups allows MCP'
-                . ' (custom option "' . $permission . '"), request was refused',
-                1756800316
+                'MCP: Backend user ' . $userIdentifier . ' is an administrator, administrators are not allowed'
+                . ' (setting "mcpServerAllowAdministrators"), request was refused',
+                1797000275
             );
         }
+        $permission = self::PERMISSION_OPTIONS . ':' . self::PERMISSION_ACCESS;
+        throw new UserNotFoundException(
+            'MCP: Backend user ' . $userIdentifier . ' has a credential, but none of its groups allows MCP'
+            . ' (custom option "' . $permission . '"), request was refused',
+            1756800316
+        );
     }
 
     /**

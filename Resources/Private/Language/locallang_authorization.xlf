@@ -39,6 +39,9 @@
             <trans-unit id="noAccess.message">
                 <source>None of the backend groups of "%s" allows MCP clients. An administrator can switch this on with the custom option "MCP server (in2mcp)" of a group.</source>
             </trans-unit>
+            <trans-unit id="noAccess.administrator">
+                <source>"%s" is an administrator, and administrators may not use MCP clients in this installation. This can be switched on with the setting "Allow administrators" (mcpServerAllowAdministrators) in the extension configuration of in2mcp.</source>
+            </trans-unit>
             <trans-unit id="expired.title">
                 <source>This authorization is no longer valid</source>
             </trans-unit>

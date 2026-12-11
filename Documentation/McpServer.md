@@ -19,6 +19,7 @@ The settings are in the extension configuration of in2mcp: the server on the tab
 | `mcpServer`                    | Answers MCP requests on the endpoint                                | `0`     |
 | `mcpServerPath`                | Path of the endpoint below the TYPO3 backend                        | `mcp`   |
 | `mcpServerAllowedIps`          | Client addresses that may use the endpoint, `*` for every one        | `*`     |
+| `mcpServerAllowAdministrators` | Administrators may use MCP clients, see [Allow MCP for editors and administrators](#2-allow-mcp-for-editors-and-administrators) | `0`     |
 | `oauth`                        | Clients may connect with OAuth, see [Connect with OAuth](#3-connect-with-oauth) | `0`     |
 | `oauthClientMetadataDocuments` | Accept a https url as OAuth client id and fetch the client from there | `0`     |
 | `apiKeyAuthentication`         | Clients may authenticate with an api key; `0` allows OAuth only       | `0`     |
@@ -70,13 +71,20 @@ allow them. Behind a proxy both lists only see the real client when `[SYS][rever
 It lives in the **backend** context, because the tools need a backend user and
 because a request to a path below `/typo3` must be answered before the backend routing rejects it.
 
-### 2. Allow MCP for editors
+### 2. Allow MCP for editors and administrators
 
 **An editor needs the permission of a backend group**, whichever way the client authenticates. An api key or an
 OAuth connection is refused unless one of the groups of the user has the option *Use MCP clients* under
-*Access Lists > Custom module options > MCP server (in2mcp)* (`custom_options` `in2mcp:access`). Administrators
-always may. This keeps MCP a decision of the integrator per group, not a side effect of somebody creating a key
-or clicking "Allow" on a consent page.
+*Access Lists > Custom module options > MCP server (in2mcp)* (`custom_options` `in2mcp:access`). This keeps MCP a
+decision of the integrator per group, not a side effect of somebody creating a key or clicking "Allow" on a
+consent page.
+
+**Administrators are refused unless `mcpServerAllowAdministrators` is switched on.** An administrator is not
+restricted by page, file or table permissions, so an api key or a token of an administrator that leaks opens the
+whole installation. The group option does not apply to administrators, only the setting does. It is checked on
+every request, for api keys, OAuth tokens and uploads alike, and the consent page offers an administrator no
+approval while it is off. The tools `get_backend_users` and `get_recent_changes` answer administrators only and
+therefore need the setting.
 
 ### 3. Connect with OAuth
 
@@ -178,7 +186,7 @@ be at least 64 characters long (password policy `in2mcp_apikey`, which an instal
 `$GLOBALS['TYPO3_CONF_VARS']['SYS']['passwordPolicies']`) - the generator of the field creates 128. Emptying the
 field or disabling the user revokes the access immediately.
 
-An editor additionally needs the permission of a backend group, see [step 2](#2-allow-mcp-for-editors).
+An editor additionally needs the permission of a backend group, see [step 2](#2-allow-mcp-for-editors-and-administrators).
 
 The generated key uses a url safe alphabet (`A-Z a-z 0-9 - _`), so it needs no quoting in a shell, a url or a
 json file. The CLI prints it on its own unwrapped line: a key copied from a wrapped terminal line carries the
@@ -268,8 +276,8 @@ MCP_URL=https://your-domain.org/typo3/mcp Tests/Manual/mcpclient.sh <key> \
 | `search_files`      | Files of the file abstraction layer by name, path or title, or by empty metadata |
 | `get_recently_changed_pages`   | Pages changed most recently (properties, translations or content), optionally below one page |
 | `get_recently_changed_content` | Content elements changed most recently with their page, optionally below one page            |
-| `get_backend_users`  | Administrators only: backend users with last login, active MFA providers and last change   |
-| `get_recent_changes` | Administrators only: newest entries of the record history - who changed which record when |
+| `get_backend_users`  | Administrators only (setting `mcpServerAllowAdministrators`): backend users with last login, active MFA providers and last change |
+| `get_recent_changes` | Administrators only (setting `mcpServerAllowAdministrators`): newest entries of the record history - who changed which record when |
 | `get_workspaces`     | Live and the workspaces the user may enter, with the current one                          |
 
 ### Writing
@@ -679,7 +687,8 @@ The answer of the upload has the same form as the one of the tools and contains 
 - the token is valid **once** and for 15 minutes; it is removed as soon as it is presented, whether the upload
   succeeds or not, and only its hash is stored (cache `in2mcp_upload`)
 - it stands for the backend user who requested it, who is authenticated exactly like for a MCP request: a disabled
-  user, a revoked api key, a group without MCP access or `[BE][adminOnly]` end every open token; a user connected
+  user, a revoked api key, a group without MCP access, an administrator while `mcpServerAllowAdministrators` is off
+  or `[BE][adminOnly]` end every open token; a user connected
   by OAuth keeps the tokens as long as one of their connections has write access
 - the api key never leaves the configuration of the client, the model only sees the token
 - the allowed client addresses and the rate limiter apply; an unknown token counts as a failed authentication
@@ -738,7 +747,8 @@ decide what they run without asking. Recommendations:
 
 - never let a client run the writing tools without confirmation, only the read only ones
 - switch `fileImport` on only where it is needed - it is the one tool that reaches outside of the installation
-- give an api key to a backend user with exactly the permissions the work needs, not to an administrator
+- give an api key to a backend user with exactly the permissions the work needs, not to an administrator - which
+  is why administrators are refused unless `mcpServerAllowAdministrators` is switched on
 
 **A key is only as valid as its user.** Disabling, deleting or time-limiting the backend user revokes the access
 immediately, because the regular TYPO3 authentication chain runs afterwards.
@@ -759,7 +769,8 @@ OAuth the second factor is part of the backend login before the consent page, so
 protected by it.
 
 **A locked backend is locked for MCP as well.** While `[BE][adminOnly]` restricts the backend to administrators,
-every other api key is answered with `401 Unauthorized`, exactly as the backend login refuses that user.
+every other api key is answered with `401 Unauthorized`, exactly as the backend login refuses that user. The api
+key of an administrator still needs `mcpServerAllowAdministrators` as well.
 
 **A MCP request is no login.** Every request authenticates on its own, so it does not dispatch the
 `AfterUserLoggedInEvent`: login notification mails (`warning_email_addr`, "Notify me by email when somebody logs
@@ -868,7 +879,8 @@ initialized like in a regular backend request, and every read and write runs thr
   they can be changed in code, see [Changing the built-in tables](#changing-the-built-in-tables).
 - An installation **denies further tables** with the setting `deniedTables`, see [Denied tables](#denied-tables).
 - `get_backend_users` and `get_recent_changes` are the only tools that read `be_users` and `sys_history`, and
-  they answer **administrators only**. They return a fixed set of fields - username, real name, admin and
+  they answer **administrators only** - and only while `mcpServerAllowAdministrators` lets administrators connect
+  at all. They return a fixed set of fields - username, real name, admin and
   disabled flag, last login, the names of the active MFA providers, and for a change its table, record, action and
   the names of the changed fields. Passwords, api key hashes, email addresses, MFA secrets and the values of a
   change never leave the server. Note that every MCP request logs its backend user in, so the last login of a user

@@ -175,6 +175,18 @@ final class McpFileUploadTest extends AbstractMiddlewareTestCase
     }
 
     #[Test]
+    public function administratorIsRefusedWhileAdministratorsAreNotAllowed(): void
+    {
+        $token = $this->createToken(self::ADMIN, self::EDITOR_FOLDER, '');
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['in2mcp']['mcpServerAllowAdministrators'] = '0';
+
+        $response = $this->upload($token, 'administrator.txt');
+
+        self::assertSame(401, $response->getStatusCode());
+        self::assertFileDoesNotExist($this->instancePath . '/fileadmin/editor/administrator.txt');
+    }
+
+    #[Test]
     public function folderOutsideOfTheFileMountsIsRefusedAtUploadTime(): void
     {
         $token = $this->createToken(self::EDITOR, self::PRIVATE_FOLDER, '');

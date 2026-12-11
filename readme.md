@@ -60,7 +60,7 @@ exposes `tools`, `resources` and `prompts`, the LLM decides when to call them.
 #    the endpoint is /typo3/mcp and can be renamed with the setting "mcpServerPath"
 #    "mcpServerAllowedIps" restricts the client addresses, [BE][IPmaskList] applies as well
 # 2. an editor needs a group with the custom module option "Use MCP clients",
-#    administrators always may
+#    administrators are refused unless the setting "mcpServerAllowAdministrators" is switched on
 # 3a. OAuth: switch on the setting "oauth" and add the url to the client without any header,
 #     the user logs into the backend in the browser and confirms the access
 claude mcp add --transport http in2mcp https://your-domain.org/typo3/mcp
@@ -99,6 +99,8 @@ offers the reading tools alone.
 | `get_workspaces`               | Live and every workspace the user may work in, the current one marked                             |
 
 ### Administrators only
+
+Administrators connect only while the setting `mcpServerAllowAdministrators` is switched on.
 
 | Tool                 | Description                                                                                  |
 |----------------------|----------------------------------------------------------------------------------------------|
@@ -140,6 +142,11 @@ page permissions and page mounts when reading, the **DataHandler** when writing.
 what that backend user can do in the backend - and nothing beyond it, or less: an OAuth connection can be limited
 to reading on the consent page. Emptying the api key, deleting the OAuth connection in the backend user record or
 disabling the user revokes the access immediately.
+
+Who may connect at all is decided per user: an editor needs a backend group with the custom module option
+*Use MCP clients*, an administrator the setting `mcpServerAllowAdministrators`. It is off by default, because an
+administrator is not restricted by any of the permissions below - an api key or token of an administrator that
+leaked would open the whole installation.
 
 Concretely: page mounts and page permissions when reading pages and records, the **DataHandler** when writing,
 the **file mounts** when searching or attaching files, and the page mounts again when clearing the cache of a
@@ -246,6 +253,17 @@ ddev composer test:functional               # run the functional tests (all four
 | 1.0.0   | 2026-09-02 | Feature | Initial extension release                                                                                                          |
 
 ## Breaking Changes
+
+### 10.0.0 (not released yet)
+
+- **Administrators are refused by default.** The new setting `mcpServerAllowAdministrators` (tab "Basic" of the
+  extension configuration) is `0` by default, and TYPO3 writes this default into the configuration with the
+  update. Every api key and OAuth connection of an administrator is refused afterwards, without being deleted, and
+  the consent page offers administrators no approval. An installation that keeps connecting as administrator has to
+  switch the setting on after the update - or, better, connect as an editor with the permissions the work needs.
+  The tools `get_backend_users` and `get_recent_changes` answer administrators only and need the setting.
+- **`BackendUserAuthenticator` has a fourth constructor argument**, the `BackendUserService`. A class that extends
+  it with a constructor of its own has to pass it on.
 
 ### 6.0.0
 

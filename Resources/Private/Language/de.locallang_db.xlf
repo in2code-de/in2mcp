@@ -24,8 +24,8 @@
                 <target>MCP-Clients nutzen</target>
             </trans-unit>
             <trans-unit id="custom_options.access.description">
-                <source>Members of this group may connect MCP clients like Claude or ChatGPT with their api key or by OAuth and work within their permissions. Without this option every api key and every OAuth connection is refused. Administrators always may.</source>
-                <target>Mitglieder dieser Gruppe dürfen MCP-Clients wie Claude oder ChatGPT mit ihrem API-Key oder per OAuth verbinden und im Rahmen ihrer Rechte arbeiten. Ohne diese Option werden jeder API-Key und jede OAuth-Verbindung abgelehnt. Administratoren dürfen immer.</target>
+                <source>Members of this group may connect MCP clients like Claude or ChatGPT with their api key or by OAuth and work within their permissions. Without this option every api key and every OAuth connection is refused. Administrators only while the setting "Allow administrators" (mcpServerAllowAdministrators) of in2mcp is switched on, independent of this option.</source>
+                <target>Mitglieder dieser Gruppe dürfen MCP-Clients wie Claude oder ChatGPT mit ihrem API-Key oder per OAuth verbinden und im Rahmen ihrer Rechte arbeiten. Ohne diese Option werden jeder API-Key und jede OAuth-Verbindung abgelehnt. Administratoren nur, solange die Einstellung „Allow administrators“ (mcpServerAllowAdministrators) von in2mcp eingeschaltet ist, unabhängig von dieser Option.</target>
             </trans-unit>
             <trans-unit id="be_users.in2mcp_oauth_grants">
                 <source>MCP connections (OAuth)</source>
