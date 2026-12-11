@@ -6,6 +6,7 @@ namespace In2code\In2mcp\Tests\Functional;
 
 use In2code\In2mcp\Domain\Mcp\Tool\ToolInterface;
 use In2code\In2mcp\Domain\Mcp\Tool\ToolRegistry;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
@@ -36,6 +37,8 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
                 'mcpServer' => '1',
                 'mcpServerPath' => 'mcp',
                 'mcpServerAllowedIps' => '*',
+                // Most tests run as administrator, the tests of the setting switch it off themselves
+                'mcpServerAllowAdministrators' => '1',
                 'deniedTables' => '',
                 'fileImport' => '0',
                 'fileImportMaximumSize' => '10485760',
@@ -49,12 +52,18 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
         ],
     ];
 
+    /**
+     * The first read of an extension configuration that is missing in the instance (like the one of EXT:backend)
+     * synchronizes all of them and writes $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'] into the configuration file every
+     * test of a test case shares. Synchronizing here, before a test changes a setting, keeps such a change in its test.
+     */
     protected function setUp(): void
     {
         parent::setUp();
         // A test that switches a setting must not leave it switched for the tests after it
         $configuration = $this->configurationToUseInTestInstance['EXTENSIONS']['in2mcp'];
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['in2mcp'] = $configuration;
+        $this->get(ExtensionConfiguration::class)->synchronizeExtConfTemplateWithLocalConfigurationOfAllExtensions();
         $this->importCSVDataSet(__DIR__ . '/Fixtures/BackendUsers.csv');
         $this->importCSVDataSet(__DIR__ . '/Fixtures/Pages.csv');
     }
