@@ -595,10 +595,6 @@ final class RecordToolsTest extends AbstractFunctionalTestCase
     }
 
     /**
-     * @param list<array<string, mixed>> $records
-     * @return list<int>
-     */
-    /**
      * @return list<int>
      */
     private function findAllUidsPageByPage(string $table): array
@@ -625,6 +621,10 @@ final class RecordToolsTest extends AbstractFunctionalTestCase
         return array_map(static fn (mixed $value): mixed => is_numeric($value) ? (int)$value : $value, $record);
     }
 
+    /**
+     * @param list<array<string, mixed>> $records
+     * @return list<int>
+     */
     private function getSortedUids(array $records): array
     {
         $uids = array_map('intval', array_column($records, 'uid'));
