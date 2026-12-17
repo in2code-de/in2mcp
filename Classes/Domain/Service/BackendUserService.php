@@ -60,13 +60,14 @@ class BackendUserService
     public function hasMcpAccess(): bool
     {
         $backendUser = $this->getBackendUser();
-        if ($backendUser->isAdmin()) {
-            return $this->configurationService->isAdministratorAccessAllowed();
-        }
-        return $backendUser->check(
+        $hasAccess = $backendUser->check(
             'custom_options',
             BackendUserAuthenticator::PERMISSION_OPTIONS . ':' . BackendUserAuthenticator::PERMISSION_ACCESS
         );
+        if ($backendUser->isAdmin()) {
+            $hasAccess = $this->configurationService->isAdministratorAccessAllowed();
+        }
+        return $hasAccess;
     }
 
     /**

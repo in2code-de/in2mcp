@@ -73,6 +73,14 @@ class CreateApiKeyCommand extends Command
             'X-Api-Key: <key>',
             'Api-Key: <key>',
         ]);
+        $isAdministrator = (bool)($backendUser['admin'] ?? false);
+        if ($isAdministrator && $this->configurationService->isAdministratorAccessAllowed() === false) {
+            $io->warning(
+                'Backend user "' . $backendUser['username'] . '" is an administrator. Administrators are refused'
+                . ' until the setting "mcpServerAllowAdministrators" is switched on - better create the key for'
+                . ' an editor with exactly the permissions the work needs.'
+            );
+        }
 
         return Command::SUCCESS;
     }

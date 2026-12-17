@@ -190,7 +190,9 @@ be at least 64 characters long (password policy `in2mcp_apikey`, which an instal
 `$GLOBALS['TYPO3_CONF_VARS']['SYS']['passwordPolicies']`) - the generator of the field creates 128. Emptying the
 field or disabling the user revokes the access immediately.
 
-An editor additionally needs the permission of a backend group, see [step 2](#2-allow-mcp-for-editors-and-administrators).
+An editor additionally needs the permission of a backend group, an administrator the setting
+`mcpServerAllowAdministrators`, see [step 2](#2-allow-mcp-for-editors-and-administrators). The CLI warns when it
+creates a key for an administrator that would be refused.
 
 The generated key uses a url safe alphabet (`A-Z a-z 0-9 - _`), so it needs no quoting in a shell, a url or a
 json file. The CLI prints it on its own unwrapped line: a key copied from a wrapped terminal line carries the

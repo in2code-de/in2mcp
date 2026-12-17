@@ -180,6 +180,41 @@ final class McpServerTest extends AbstractMiddlewareTestCase
         self::assertSame(401, $response->getStatusCode());
     }
 
+    // The setting is read in every request, not only in the handshake
+    #[Test]
+    public function sessionOfAnAdministratorEndsWhenAdministratorsAreNoLongerAllowed(): void
+    {
+        $apiKey = $this->createApiKey('admin');
+        $sessionId = $this->initialize($apiKey);
+        $this->denyAdministrators();
+
+        $response = $this->process($this->createRequest($apiKey, 'tools/list', [], $sessionId));
+
+        self::assertSame(401, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function apiKeyOfARefusedAdministratorIsKeptAndWorksOnceAdministratorsAreAllowed(): void
+    {
+        $apiKey = $this->createApiKey('admin');
+        $this->denyAdministrators();
+        self::assertSame(401, $this->listTools($apiKey)->getStatusCode());
+
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['in2mcp']['mcpServerAllowAdministrators'] = '1';
+
+        self::assertSame(200, $this->listTools($apiKey)->getStatusCode());
+    }
+
+    #[Test]
+    public function administratorInAGroupWithMcpAccessIsRefusedWhileAdministratorsAreNotAllowed(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('be_users')
+            ->update('be_users', ['usergroup' => '1'], ['uid' => self::ADMIN]);
+        $this->denyAdministrators();
+
+        self::assertSame(401, $this->listTools($this->createApiKey('admin'))->getStatusCode());
+    }
+
     #[Test]
     public function editorWithMcpAccessIsAcceptedWhileAdministratorsAreNotAllowed(): void
     {

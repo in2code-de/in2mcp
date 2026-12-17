@@ -262,16 +262,11 @@ ddev composer test:functional               # run the functional tests (all four
 
 ## Breaking Changes
 
-### 10.0.0 (not released yet)
+### 11.0.0
 
-- **Administrators are refused by default.** The new setting `mcpServerAllowAdministrators` (tab "Basic" of the
-  extension configuration) is `0` by default, and TYPO3 writes this default into the configuration with the
-  update. Every api key and OAuth connection of an administrator is refused afterwards, without being deleted, and
-  the consent page offers administrators no approval. An installation that keeps connecting as administrator has to
-  switch the setting on after the update - or, better, connect as an editor with the permissions the work needs.
-  The tools `get_backend_users` and `get_recent_changes` answer administrators only and need the setting.
-- **`BackendUserAuthenticator` has a fourth constructor argument**, the `BackendUserService`. A class that extends
-  it with a constructor of its own has to pass it on.
+- **Administrators are refused by default.** The new setting `mcpServerAllowAdministrators` is `0` after the update,
+  so api keys and OAuth connections of administrators stop working until it is switched on - or, better, connect
+  as an editor with the permissions the work needs.
 
 ### 6.0.0
 

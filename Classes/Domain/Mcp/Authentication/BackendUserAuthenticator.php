@@ -164,27 +164,31 @@ class BackendUserAuthenticator
      */
     protected function assertMcpAccess(BackendUserAuthentication $backendUserAuthentication): void
     {
-        if ($this->backendUserService->hasMcpAccess()) {
-            return;
+        if ($this->backendUserService->hasMcpAccess() === false) {
+            $userIdentifier = (int)($backendUserAuthentication->user['uid'] ?? 0);
+            // Read before the session is removed, logging off empties the user
+            $isAdministrator = $backendUserAuthentication->isAdmin();
+            $this->removeSession($backendUserAuthentication);
+            throw $this->getAccessRefusal($userIdentifier, $isAdministrator);
         }
+    }
 
-        $userIdentifier = (int)($backendUserAuthentication->user['uid'] ?? 0);
-        // Read before the session is removed, logging off empties the user
-        $isAdministrator = $backendUserAuthentication->isAdmin();
-        $this->removeSession($backendUserAuthentication);
+    private function getAccessRefusal(int $userIdentifier, bool $isAdministrator): UserNotFoundException
+    {
+        $permission = self::PERMISSION_OPTIONS . ':' . self::PERMISSION_ACCESS;
+        $refusal = new UserNotFoundException(
+            'MCP: Backend user ' . $userIdentifier . ' has a credential, but none of its groups allows MCP'
+            . ' (custom option "' . $permission . '"), request was refused',
+            1756800316
+        );
         if ($isAdministrator) {
-            throw new UserNotFoundException(
+            $refusal = new UserNotFoundException(
                 'MCP: Backend user ' . $userIdentifier . ' is an administrator, administrators are not allowed'
                 . ' (setting "mcpServerAllowAdministrators"), request was refused',
                 1797000275
             );
         }
-        $permission = self::PERMISSION_OPTIONS . ':' . self::PERMISSION_ACCESS;
-        throw new UserNotFoundException(
-            'MCP: Backend user ' . $userIdentifier . ' has a credential, but none of its groups allows MCP'
-            . ' (custom option "' . $permission . '"), request was refused',
-            1756800316
-        );
+        return $refusal;
     }
 
     /**
