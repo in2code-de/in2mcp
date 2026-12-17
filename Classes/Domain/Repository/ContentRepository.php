@@ -9,6 +9,7 @@ use In2code\In2mcp\Domain\Service\RecordPreparationService;
 use In2code\In2mcp\Domain\Service\TcaService;
 use In2code\In2mcp\Domain\Service\WorkspaceService;
 use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 
 /**
  * Reads content elements of a page
@@ -75,7 +76,8 @@ readonly class ContentRepository
         int $pageUid,
         int $colPos,
         int $containerParentUid = 0,
-        int $languageId = 0
+        int $languageId = 0,
+        int $excludedUid = 0
     ): int {
         $queryBuilder = $this->recordQueryBuilderFactory->create(self::TABLE_NAME);
 
@@ -95,6 +97,7 @@ readonly class ContentRepository
             )
             ->orderBy('sorting', 'DESC')
             ->setMaxResults(1);
+        $this->excludeUid($queryBuilder, $excludedUid);
 
         if ($this->isContainerInstalled()) {
             $queryBuilder->andWhere(
@@ -117,21 +120,30 @@ readonly class ContentRepository
      * For a column of a container this is never 0: the first element of an empty container column is anchored
      * behind the last child of the container, or behind the container element itself.
      *
+     * A moved element is passed as $excludedUid: it can not be anchored behind itself, and if it already is the
+     * last one, it has to stay behind the one in front of it.
+     *
      * @throws Exception
      */
     public function findAppendAnchorUid(
         int $pageUid,
         int $colPos,
         int $containerParentUid = 0,
-        int $languageId = 0
+        int $languageId = 0,
+        int $excludedUid = 0
     ): int {
-        $lastUid = $this->findLastUidInColumn($pageUid, $colPos, $containerParentUid, $languageId);
+        $lastUid = $this->findLastUidInColumn($pageUid, $colPos, $containerParentUid, $languageId, $excludedUid);
         if ($lastUid > 0) {
             return $lastUid;
         }
 
         if ($containerParentUid > 0) {
-            $lastInContainer = $this->findLastUidInContainer($pageUid, $containerParentUid, $languageId);
+            $lastInContainer = $this->findLastUidInContainer(
+                $pageUid,
+                $containerParentUid,
+                $languageId,
+                $excludedUid
+            );
             return $lastInContainer > 0 ? $lastInContainer : $containerParentUid;
         }
 
@@ -148,15 +160,19 @@ readonly class ContentRepository
      *
      * @throws Exception
      */
-    public function findLastUidInContainer(int $pageUid, int $containerParentUid, int $languageId = 0): int
-    {
+    public function findLastUidInContainer(
+        int $pageUid,
+        int $containerParentUid,
+        int $languageId = 0,
+        int $excludedUid = 0
+    ): int {
         if ($this->isContainerInstalled() === false || $containerParentUid === 0) {
             return 0;
         }
 
         $queryBuilder = $this->recordQueryBuilderFactory->create(self::TABLE_NAME);
 
-        $uid = $queryBuilder
+        $queryBuilder
             ->select('uid')
             ->from(self::TABLE_NAME)
             ->where(
@@ -171,11 +187,23 @@ readonly class ContentRepository
                 )
             )
             ->orderBy('sorting', 'DESC')
-            ->setMaxResults(1)
-            ->executeQuery()
-            ->fetchOne();
+            ->setMaxResults(1);
+        $this->excludeUid($queryBuilder, $excludedUid);
+        $uid = $queryBuilder->executeQuery()->fetchOne();
 
         return $uid === false ? 0 : (int)$uid;
+    }
+
+    private function excludeUid(QueryBuilder $queryBuilder, int $excludedUid): void
+    {
+        if ($excludedUid > 0) {
+            $queryBuilder->andWhere(
+                $queryBuilder->expr()->neq(
+                    'uid',
+                    $queryBuilder->createNamedParameter($excludedUid, Connection::PARAM_INT)
+                )
+            );
+        }
     }
 
     /**

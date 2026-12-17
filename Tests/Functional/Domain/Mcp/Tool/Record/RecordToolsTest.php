@@ -479,6 +479,28 @@ final class RecordToolsTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function moveRecordKeepsTheLastElementAtTheEndOfItsColumn(): void
+    {
+        $this->loginAs(self::EDITOR);
+
+        $this->callTool('move_record', ['table' => 'tt_content', 'uid' => 2, 'intoPageUid' => 2]);
+
+        $result = $this->callTool('get_page', ['pageUid' => 2]);
+        self::assertSame([1, 2], array_map('intval', array_column($result['content']['colPos_0'], 'uid')));
+    }
+
+    #[Test]
+    public function moveRecordKeepsTheLastPageAtTheEndOfItsParent(): void
+    {
+        $this->loginAs(self::ADMIN);
+
+        $this->callTool('move_record', ['table' => 'pages', 'uid' => 5, 'intoPageUid' => 1]);
+
+        $result = $this->callTool('find_records', ['table' => 'pages', 'pid' => 1]);
+        self::assertSame([2, 3, 5], array_map('intval', array_column($result['records'], 'uid')));
+    }
+
+    #[Test]
     public function moveRecordRefusesATargetOutsideOfTheMount(): void
     {
         $this->loginAs(self::EDITOR);

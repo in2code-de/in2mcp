@@ -269,7 +269,7 @@ readonly class RecordRepository
      *
      * @throws Exception
      */
-    public function findLastUidOnPid(string $table, int $pid): int
+    public function findLastUidOnPid(string $table, int $pid, int $excludedUid = 0): int
     {
         $sortingField = $this->tcaService->getSortingField($table);
         if ($sortingField === null) {
@@ -278,14 +278,21 @@ readonly class RecordRepository
 
         $queryBuilder = $this->getQueryBuilder($table);
 
-        $uid = $queryBuilder
+        $queryBuilder
             ->select('uid')
             ->from($table)
             ->where($queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($pid, Connection::PARAM_INT)))
             ->orderBy($sortingField, 'DESC')
-            ->setMaxResults(1)
-            ->executeQuery()
-            ->fetchOne();
+            ->setMaxResults(1);
+        if ($excludedUid > 0) {
+            $queryBuilder->andWhere(
+                $queryBuilder->expr()->neq(
+                    'uid',
+                    $queryBuilder->createNamedParameter($excludedUid, Connection::PARAM_INT)
+                )
+            );
+        }
+        $uid = $queryBuilder->executeQuery()->fetchOne();
 
         return $uid === false ? 0 : (int)$uid;
     }

@@ -28,10 +28,8 @@ class RecordPositionService
      */
     public function getMoveTarget(string $table, int $uid, RecordPosition $position): int
     {
-        $target = $this->getCopyTarget($table, $uid, $position);
-
-        // Anchoring a record behind itself is not a move, it would leave the sorting untouched
-        return $position->isBehindRecord() === false && $target === -$uid ? $position->getIntoPageUid() : $target;
+        // A moved record is no anchor for itself: if it already is the last one, it stays behind the one before it
+        return $this->getTarget($table, $uid, $position, $uid);
     }
 
     /**
@@ -40,14 +38,7 @@ class RecordPositionService
      */
     public function getCopyTarget(string $table, int $uid, RecordPosition $position): int
     {
-        $this->assertExactlyOneTarget($position);
-        $anchorUid = $position->isBehindRecord() ? 0 : $this->findAppendAnchorUid($table, $uid, $position);
-
-        return match (true) {
-            $position->isBehindRecord() => -$position->getAfterRecordUid(),
-            $anchorUid > 0 => -$anchorUid,
-            default => $position->getIntoPageUid(),
-        };
+        return $this->getTarget($table, $uid, $position, 0);
     }
 
     /**
@@ -96,6 +87,24 @@ class RecordPositionService
     }
 
     /**
+     * @throws Exception
+     * @throws ToolExecutionException
+     */
+    private function getTarget(string $table, int $uid, RecordPosition $position, int $excludedUid): int
+    {
+        $this->assertExactlyOneTarget($position);
+        $anchorUid = $position->isBehindRecord()
+            ? 0
+            : $this->findAppendAnchorUid($table, $uid, $position, $excludedUid);
+
+        return match (true) {
+            $position->isBehindRecord() => -$position->getAfterRecordUid(),
+            $anchorUid > 0 => -$anchorUid,
+            default => $position->getIntoPageUid(),
+        };
+    }
+
+    /**
      * @throws ToolExecutionException
      */
     private function assertExactlyOneTarget(RecordPosition $position): void
@@ -114,14 +123,14 @@ class RecordPositionService
      * @throws Exception
      * @throws ToolExecutionException
      */
-    private function findAppendAnchorUid(string $table, int $uid, RecordPosition $position): int
+    private function findAppendAnchorUid(string $table, int $uid, RecordPosition $position, int $excludedUid): int
     {
         $anchorUid = 0;
         if ($position->isAtStart() === false && $table !== ContentRepository::TABLE_NAME) {
-            $anchorUid = $this->recordRepository->findLastUidOnPid($table, $position->getIntoPageUid());
+            $anchorUid = $this->recordRepository->findLastUidOnPid($table, $position->getIntoPageUid(), $excludedUid);
         }
         if ($position->isAtStart() === false && $table === ContentRepository::TABLE_NAME) {
-            $anchorUid = $this->findLastContentUid($uid, $position);
+            $anchorUid = $this->findLastContentUid($uid, $position, $excludedUid);
         }
         return $anchorUid;
     }
@@ -133,7 +142,7 @@ class RecordPositionService
      * @throws Exception
      * @throws ToolExecutionException
      */
-    private function findLastContentUid(int $uid, RecordPosition $position): int
+    private function findLastContentUid(int $uid, RecordPosition $position, int $excludedUid): int
     {
         $record = $this->contentRepository->findByUid($uid);
         if ($record === null) {
@@ -148,7 +157,9 @@ class RecordPositionService
         return $this->contentRepository->findAppendAnchorUid(
             $position->getIntoPageUid(),
             $colPos,
-            $containerParentUid
+            $containerParentUid,
+            0,
+            $excludedUid
         );
     }
 }
