@@ -38,6 +38,8 @@ class TableAccessService
         'sys_registry',
         'sys_file_processedfile',
         'sys_lockedrecords',
+        // Holds the keyword of every preview link, which opens all drafts of a workspace without login
+        'sys_preview',
         'tx_in2mcp_oauth_client',
         'tx_in2mcp_oauth_grant',
         // A task "Execute console commands" runs any command of the installation with full rights

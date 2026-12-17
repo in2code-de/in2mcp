@@ -903,7 +903,8 @@ initialized like in a regular backend request, and every read and write runs thr
 - Tables that hold authentication data, internal bookkeeping or scheduled commands are refused for **every** user,
   administrators included: `be_users`, `be_groups`, `be_sessions`, `fe_users`, `fe_groups`, `fe_sessions`,
   `sys_history`, `sys_log`, `sys_refindex`, `sys_registry`, `sys_file_processedfile`, `sys_lockedrecords`,
-  `tx_in2mcp_oauth_client`, `tx_in2mcp_oauth_grant`, `tx_scheduler_task` and `tx_scheduler_task_group`. Tables that
+  `sys_preview` (the keywords of the preview links), `tx_in2mcp_oauth_client`, `tx_in2mcp_oauth_grant`,
+  `tx_scheduler_task` and `tx_scheduler_task_group`. Tables that
   decide what users may do or where files go are **read only** for every user: `sys_file_storage`, `sys_filemounts`,
   `sys_workspace`, `sys_workspace_stage` and `sys_template`, next to `sys_file`. This is the one deliberate deviation
   from "the client may do what the user may do": an api key lives in plain text in the configuration of a client, and

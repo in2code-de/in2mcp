@@ -49,6 +49,7 @@ final class TableAccessServiceTest extends UnitTestCase
             'log without schema' => ['sys_log'],
             'reference index' => ['sys_refindex'],
             'registry' => ['sys_registry'],
+            'preview links without schema' => ['sys_preview'],
             'scheduler tasks' => ['tx_scheduler_task'],
             'scheduler task groups' => ['tx_scheduler_task_group'],
         ];
