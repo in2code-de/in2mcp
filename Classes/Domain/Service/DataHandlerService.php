@@ -7,6 +7,7 @@ namespace In2code\In2mcp\Domain\Service;
 use Doctrine\DBAL\Exception;
 use In2code\In2mcp\Domain\Model\TranslationMode;
 use In2code\In2mcp\Domain\Repository\ContentRepository;
+use In2code\In2mcp\Domain\Repository\PageRepository;
 use In2code\In2mcp\Exception\DataHandlerException;
 use In2code\In2mcp\Exception\TableNotAccessibleException;
 use In2code\In2mcp\Exception\ToolExecutionException;
@@ -54,6 +55,10 @@ class DataHandlerService
     private const CONTENT_TYPE_FIELD = 'CType';
     private const LOCALIZE_COMMAND = 'localize';
     private const COPY_TO_LANGUAGE_COMMAND = 'copyToLanguage';
+    private const COPY_LEVELS_SETTING = 'copyLevels';
+    private const COPY_TREE_PROPERTY = 'copyTree';
+    // The upper limit the DataHandler applies to the copy levels
+    private const MAXIMUM_COPY_LEVELS = 100;
 
     public function __construct(
         private readonly BackendUserService $backendUserService,
@@ -64,6 +69,7 @@ class DataHandlerService
         private readonly ContentRepository $contentRepository,
         private readonly TranslationFieldService $translationFieldService,
         private readonly FlexFormValueService $flexFormValueService,
+        private readonly CopyAccessService $copyAccessService,
     ) {
     }
 
@@ -74,8 +80,21 @@ class DataHandlerService
      */
     public function process(array $dataMap, array $commandMap = []): array
     {
+        return array_map('intval', $this->run($dataMap, $commandMap)->substNEWwithIDs);
+    }
+
+    /**
+     * @throws DataHandlerException
+     * @throws UserNotFoundException
+     */
+    private function run(array $dataMap, array $commandMap, int $copyLevels = 0): DataHandler
+    {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start($dataMap, $commandMap, $this->backendUserService->getBackendUser());
+        // TYPO3 13 takes the depth of a page copy from this property, TYPO3 14 from the user setting
+        if (property_exists($dataHandler, self::COPY_TREE_PROPERTY)) {
+            $dataHandler->{self::COPY_TREE_PROPERTY} = $copyLevels;
+        }
 
         if ($dataMap !== []) {
             $dataHandler->process_datamap();
@@ -91,7 +110,7 @@ class DataHandlerService
             );
         }
 
-        return array_map('intval', $dataHandler->substNEWwithIDs);
+        return $dataHandler;
     }
 
     /**
@@ -198,6 +217,75 @@ class DataHandlerService
             'target' => $target,
             'update' => $update,
         ]]]]);
+    }
+
+    /**
+     * Copies a record like the "Copy" and "Paste" buttons of the backend. Like a move, a negative target means
+     * "behind the record with this uid" and $update holds the fields the copy gets on top.
+     *
+     * @param array<string, mixed> $update
+     * @return int Uid of the copy
+     * @throws DataHandlerException
+     * @throws Exception
+     * @throws TableNotAccessibleException
+     * @throws ToolExecutionException
+     * @throws UserNotFoundException
+     */
+    public function copyRecord(
+        string $table,
+        int $uid,
+        int $target,
+        array $update = [],
+        bool $withSubpages = false
+    ): int {
+        $this->tableAccessService->assertWritable($table);
+        $this->assertKnownFields($table, $update);
+        if ($table === PageRepository::TABLE_NAME) {
+            $this->copyAccessService->assertPageCopyable($uid, $withSubpages);
+        }
+
+        $command = $update === []
+            ? ['copy' => $target]
+            : ['copy' => ['action' => 'paste', 'target' => $target, 'update' => $update]];
+        $dataHandler = $this->runWithCopyLevels([$table => [$uid => $command]], $withSubpages);
+        $copyUid = (int)($dataHandler->copyMappingArray_merged[$table][$uid] ?? 0);
+
+        if ($copyUid === 0) {
+            throw new DataHandlerException(
+                'The record "' . $table . ':' . $uid . '" was not copied and TYPO3 reported no reason',
+                1797500404
+            );
+        }
+
+        return $copyUid;
+    }
+
+    /**
+     * The DataHandler takes the depth of a page copy from a user setting (TYPO3 14) or a property (TYPO3 13), not
+     * from the command. The setting is changed for this one run and restored afterwards.
+     *
+     * @throws DataHandlerException
+     * @throws UserNotFoundException
+     */
+    private function runWithCopyLevels(array $commandMap, bool $withSubpages): DataHandler
+    {
+        $backendUser = $this->backendUserService->getBackendUser();
+        $hasCopyLevels = array_key_exists(self::COPY_LEVELS_SETTING, $backendUser->uc);
+        $copyLevels = $backendUser->uc[self::COPY_LEVELS_SETTING] ?? null;
+        $copyLevelsOfThisRun = $withSubpages ? self::MAXIMUM_COPY_LEVELS : 0;
+        $backendUser->uc[self::COPY_LEVELS_SETTING] = $copyLevelsOfThisRun;
+
+        try {
+            $dataHandler = $this->run([], $commandMap, $copyLevelsOfThisRun);
+        } finally {
+            if ($hasCopyLevels) {
+                $backendUser->uc[self::COPY_LEVELS_SETTING] = $copyLevels;
+            } else {
+                unset($backendUser->uc[self::COPY_LEVELS_SETTING]);
+            }
+        }
+
+        return $dataHandler;
     }
 
     /**

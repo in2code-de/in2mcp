@@ -292,6 +292,7 @@ MCP_URL=https://your-domain.org/typo3/mcp Tests/Manual/mcpclient.sh <key> \
 | `delete_file`            | Delete a file that is not used anymore, through the file storage |
 | `delete_record`          | Delete a record of any table (recoverable)                       |
 | `move_record`            | Move a record, including into another column or container        |
+| `copy_record`            | Copy a record, a page with its content and optionally its subpages |
 | `sort_content_elements`  | Put the content elements of one column into a given order        |
 | `switch_workspace`       | Change the workspace, like the workspace selector of the backend  |
 
@@ -542,10 +543,24 @@ switch the field to `custom` with an update that contains only `l10n_state`.
 
 `sorting` is readable on every record and on the content elements of `get_page`, so a client can tell in which
 order records actually are. It cannot be written: the sorting is the result of a position, and the position is
-set with `move_record`. Moving into a page appends at the end by default, `"position": "start"` puts the record
-first. `sort_content_elements` sorts a whole column in one call: it places every listed element behind the one
+set with `move_record`, or chosen for a copy with `copy_record`. Moving or copying into a page appends at the end
+by default, `"position": "start"` puts the record first. `sort_content_elements` sorts a whole column in one call: it places every listed element behind the one
 before it, so a list of every element of the column gives exactly that order. The elements have to share page,
 column, language and container.
+
+### Copying
+
+`copy_record` is the "Copy" and "Paste" of the backend: it takes the same target as `move_record` and returns the
+uid of the copy as `copyUid`. A copied content element takes its images and other child records along. A copied
+page takes the records on it along - for an editor of the tables in `tables_modify`, for an administrator of every
+table - and its subpages only with `"withSubpages": true`. TYPO3 decides on its own whether the copy is hidden or
+gets "(copy)" in its title (`hideAtCopy`, `prependAtCopy` of the table).
+
+Because a page copy takes records of every table along, it would be a way around the denied and read only tables:
+the copy of a storage folder would duplicate its frontend users, the copy of a root page its TypoScript. `copy_record`
+therefore refuses a page as long as such a record is on it or, with `withSubpages`, on one of its subpages, and names
+the tables. A table the user may not modify anyway is no reason for a refusal, because TYPO3 leaves it out of the
+copy. Copy such a page in the backend, or create a new page and copy its content elements.
 
 ### Content elements in containers
 
@@ -558,6 +573,7 @@ column alone therefore does not describe a position, which is why both tools tak
   container**, so a second container on the same page does not attract the new element.
 - `move_record` writes `colPos` and `containerParentUid` along with the move. The move target only decides the
   position in the sorting; column and container are ordinary fields and stay untouched when they are not given.
+  `copy_record` takes both the same way for the copy.
 
 The uid of a container is a valid `afterContentUid` and a valid `afterRecordUid`: the element is then placed
 behind the whole container, not in front of its children. This only works because every child of a container is
@@ -732,9 +748,9 @@ the backend user revokes it immediately.
 form, or a page an external author wrote, ends up in the context of the model as soon as a tool reads it, and a
 model may follow what it finds there. This cannot be solved on the server, but in2mcp tells the client which
 tools are harmless: every tool carries the MCP annotations `readOnlyHint`, `destructiveHint` and `openWorldHint`.
-Reading tools are marked read only, `update_*`, `delete_*` and `move_record` destructive, and `add_file_from_url`
-open world, because it makes the server send a request to an address the model chose. Clients use these hints to
-decide what they run without asking. Recommendations:
+Reading tools are marked read only, `update_*`, `delete_*` and `move_record` destructive (`copy_record` only adds
+records and is not), and `add_file_from_url` open world, because it makes the server send a request to an address
+the model chose. Clients use these hints to decide what they run without asking. Recommendations:
 
 - never let a client run the writing tools without confirmation, only the read only ones
 - switch `fileImport` on only where it is needed - it is the one tool that reaches outside of the installation
@@ -906,6 +922,8 @@ deniedTables = tx_powermail_domain_model_*,tt_address
   ones included
 - deleting a page with `delete_record` still deletes the records of a denied table on it, exactly as the backend
   does - the denial protects the content of those records, not the page from being deleted
+- copying a page with `copy_record` is refused while the page - or with `withSubpages` one of its subpages - holds
+  records of a denied or read only table the DataHandler would copy along, see [Copying](#copying)
 
 ### Changing the built-in tables
 
@@ -992,6 +1010,8 @@ not name the internal address a host resolved to.
 | `Service\FieldItemService`     | Values of select, radio and multi checkbox fields, as the backend form builds them |
 | `Service\TceFormService`       | Reads `TCEFORM` of the page TSconfig, including the part for a record type       |
 | `Service\TableAccessService`   | Decides which tables may be read and written at all                             |
+| `Service\RecordPositionService` | Turns "into a page" or "behind a record" into the target of a move or copy     |
+| `Service\CopyAccessService`    | Refuses a page copy that would take records of denied tables along              |
 | `Repository\RecordRepository`  | Reads records of any table                                                      |
 | `Repository\FileRepository`    | Reads files and the references that point at them                               |
 | `Repository\RecordQueryBuilderFactory` | Query builder for records: no deleted ones, no drafts of other workspaces |

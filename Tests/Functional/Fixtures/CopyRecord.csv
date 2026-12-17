@@ -1,0 +1,6 @@
+"pages"
+,"uid","pid","sorting","title","nav_title","subtitle","slug","doktype","hidden","is_siteroot","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody","sys_language_uid","l10n_parent","media"
+,6,2,256,"Team","","","/about/team",1,0,0,1,1,31,31,0,0,0,0
+"tt_content"
+,"uid","pid","sorting","CType","header","bodytext","colPos","hidden","sys_language_uid","l18n_parent"
+,4,6,256,"text","Team element","<p>Team</p>",0,0,0,0

@@ -291,6 +291,42 @@ readonly class RecordRepository
     }
 
     /**
+     * @param list<string> $tables
+     * @param list<int> $pageUids
+     * @return list<string>
+     * @throws Exception
+     */
+    public function findTablesWithRecordsOnPages(array $tables, array $pageUids): array
+    {
+        return array_values(array_filter(
+            $tables,
+            fn (string $table): bool => $this->hasRecordsOnPages($table, $pageUids)
+        ));
+    }
+
+    /**
+     * @param list<int> $pageUids
+     * @throws Exception
+     */
+    private function hasRecordsOnPages(string $table, array $pageUids): bool
+    {
+        $queryBuilder = $this->getQueryBuilder($table);
+        $uid = $queryBuilder
+            ->select('uid')
+            ->from($table)
+            ->where(
+                $queryBuilder->expr()->in(
+                    'pid',
+                    $queryBuilder->createNamedParameter($pageUids, Connection::PARAM_INT_ARRAY)
+                )
+            )
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne();
+        return $uid !== false;
+    }
+
+    /**
      * @return string[]
      */
     private function getOrderingFields(string $table): array

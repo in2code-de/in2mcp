@@ -130,13 +130,31 @@ class TableAccessService
     {
         $tables = [];
         foreach ($this->tcaSchemaFactory->all()->getNames() as $table) {
-            if ($this->isDenied($table) || array_key_exists($table, $this->getReadOnlyTables())) {
+            if ($this->isNeverWritten($table)) {
                 continue;
             }
             if ($this->backendUserService->isTableModifyAllowed($table)) {
                 $tables[] = $table;
             }
         }
+        sort($tables);
+        return $tables;
+    }
+
+    /**
+     * Tables the DataHandler writes for this user when it copies a page along with its records, but which are
+     * never written through MCP - a copy of a page must not become a way around the denial
+     *
+     * @return list<string>
+     * @throws UserNotFoundException
+     */
+    public function getTablesRefusedInACopy(): array
+    {
+        $tables = array_filter(
+            $this->tcaSchemaFactory->all()->getNames(),
+            fn (string $table): bool => $this->isNeverWritten($table)
+                && $this->backendUserService->isTableModifyAllowed($table)
+        );
         sort($tables);
         return $tables;
     }
@@ -202,6 +220,11 @@ class TableAccessService
             new ModifyTableAccessEvent(self::DENIED_TABLES, self::READ_ONLY_TABLES)
         );
         return $this->tableAccess;
+    }
+
+    private function isNeverWritten(string $table): bool
+    {
+        return $this->isDenied($table) || array_key_exists($table, $this->getReadOnlyTables());
     }
 
     private function isDeniedByConfiguration(string $table): bool
