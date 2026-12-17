@@ -55,6 +55,7 @@ return [
             'mcpServerPath' => 'mcp',
             'oauth' => '1',
             'oauthClientMetadataDocuments' => '0',
+            'previewLinks' => '0',
         ],
         'news' => [
             'advancedMediaPreview' => '1',

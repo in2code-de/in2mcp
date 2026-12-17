@@ -19,6 +19,7 @@ final class ConfigurationServiceTest extends UnitTestCase
         'fileImportMaximumSize' => '10485760',
         'fileImportAllowedHosts' => '',
         'fileUpload' => '0',
+        'previewLinks' => '0',
         'oauth' => '0',
         'oauthClientMetadataDocuments' => '0',
         'apiKeyAuthentication' => '1',
@@ -167,6 +168,22 @@ final class ConfigurationServiceTest extends UnitTestCase
 
         $this->configure(['apiKeyAuthentication' => '1']);
         self::assertTrue($this->subject->isApiKeyAuthenticationActivated());
+    }
+
+    #[Test]
+    public function isPreviewLinkActivatedReadsSwitch(): void
+    {
+        $this->configure(['previewLinks' => '1']);
+
+        self::assertTrue($this->subject->isPreviewLinkActivated());
+    }
+
+    #[Test]
+    public function isPreviewLinkActivatedIsOffByDefault(): void
+    {
+        $this->configure([]);
+
+        self::assertFalse($this->subject->isPreviewLinkActivated());
     }
 
     #[Test]

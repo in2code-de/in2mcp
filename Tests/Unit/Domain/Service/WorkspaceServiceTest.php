@@ -62,14 +62,35 @@ final class WorkspaceServiceTest extends UnitTestCase
         $this->createSubject(0)->switchWorkspace(1);
     }
 
-    private function createSubject(?int $workspaceId): WorkspaceService
+    #[Test]
+    public function assertInWorkspaceExplainsThatTheExtensionIsMissing(): void
+    {
+        $this->expectExceptionCode(1756802404);
+        $this->createSubject(1)->assertInWorkspace();
+    }
+
+    #[Test]
+    public function assertInWorkspaceRefusesLive(): void
+    {
+        $this->expectExceptionCode(1797500500);
+        $this->createSubject(0, true)->assertInWorkspace();
+    }
+
+    #[Test]
+    public function assertInWorkspaceAcceptsAWorkspace(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->createSubject(1, true)->assertInWorkspace();
+    }
+
+    private function createSubject(?int $workspaceId, bool $isWorkspacesInstalled = false): WorkspaceService
     {
         $context = new Context();
         if ($workspaceId !== null) {
             $context->setAspect('workspace', new WorkspaceAspect($workspaceId));
         }
         $packageManager = self::createStub(PackageManager::class);
-        $packageManager->method('isPackageActive')->willReturn(false);
+        $packageManager->method('isPackageActive')->willReturn($isWorkspacesInstalled);
 
         return new WorkspaceService(
             $context,

@@ -179,6 +179,12 @@ readonly class ConfigurationService
         return (bool)$this->get('fileUpload');
     }
 
+    // Anyone with a preview link sees every unpublished change of the workspace, so it is off unless switched on
+    public function isPreviewLinkActivated(): bool
+    {
+        return (bool)$this->get('previewLinks');
+    }
+
     public function getFileImportMaximumSize(): int
     {
         $maximumSize = (int)$this->get('fileImportMaximumSize');

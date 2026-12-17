@@ -97,6 +97,7 @@ offers the reading tools alone.
 | `get_recently_changed_pages`   | Pages changed most recently - page properties, translations or content                            |
 | `get_recently_changed_content` | Content elements changed most recently, with title and slug of their page                         |
 | `get_workspaces`               | Live and every workspace the user may work in, the current one marked                             |
+| `get_workspace_changes`        | Unpublished changes of the current workspace - new, changed, deleted or moved - with their stage  |
 
 ### Administrators only
 
@@ -128,6 +129,7 @@ offers the reading tools alone.
 | `delete_file`            | Delete a file through the file storage, only one that no record uses anymore                                |
 | `clear_cache`            | Clear the cache of all pages, of a single page or everything                                                |
 | `switch_workspace`       | Change the workspace all following reads and changes happen in                                              |
+| `create_preview_link`    | Preview link of a page in a workspace for people without login - **off by default** (`previewLinks`)        |
 
 `add_file_from_url` is off by default because it makes the server perform an outgoing request that a client
 decides on - only public addresses are accepted, optionally restricted to a list of hosts.

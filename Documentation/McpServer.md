@@ -23,6 +23,7 @@ The settings are in the extension configuration of in2mcp: the server on the tab
 | `oauthClientMetadataDocuments` | Accept a https url as OAuth client id and fetch the client from there | `0`     |
 | `apiKeyAuthentication`         | Clients may authenticate with an api key; `0` allows OAuth only       | `0`     |
 | `deniedTables`                 | Tables never read or written through MCP, see [Denied tables](#denied-tables) | empty   |
+| `previewLinks`                 | Allow `create_preview_link`, see [Workspace changes and previews](#workspace-changes-and-previews) | `0`     |
 
 The endpoint is `/typo3/mcp` by default and is configured with `mcpServerPath`, which is a path **below the
 TYPO3 backend**: `mcp` answers on `/typo3/mcp`, `intern/mcp-a7f3` answers on `/typo3/intern/mcp-a7f3`. A
@@ -271,6 +272,7 @@ MCP_URL=https://your-domain.org/typo3/mcp Tests/Manual/mcpclient.sh <key> \
 | `get_backend_users`  | Administrators only: backend users with last login, active MFA providers and last change   |
 | `get_recent_changes` | Administrators only: newest entries of the record history - who changed which record when |
 | `get_workspaces`     | Live and the workspaces the user may enter, with the current one                          |
+| `get_workspace_changes` | Unpublished changes of the current workspace - new, changed, deleted, moved - with stage |
 
 ### Writing
 
@@ -295,6 +297,7 @@ MCP_URL=https://your-domain.org/typo3/mcp Tests/Manual/mcpclient.sh <key> \
 | `copy_record`            | Copy a record, a page with its content and optionally its subpages |
 | `sort_content_elements`  | Put the content elements of one column into a given order        |
 | `switch_workspace`       | Change the workspace, like the workspace selector of the backend  |
+| `create_preview_link`    | Preview link of a page in a workspace without login - **off by default** (`previewLinks`) |
 
 `get_schema` exists because page types, content types, tables and fields differ per installation. A client that
 asks first does not have to guess field names - and unknown field names are rejected with a message that points
@@ -562,6 +565,21 @@ therefore refuses a page as long as such a record is on it or, with `withSubpage
 the tables. A table the user may not modify anyway is no reason for a refusal, because TYPO3 leaves it out of the
 copy. Copy such a page in the backend, or create a new page and copy its content elements.
 
+### Workspace changes and previews
+
+In a workspace every change is a draft. `get_workspace_changes` lists what is waiting for publication, newest
+first: table, `uid` (the uid of the live record, like in every other tool), `pageUid`, `action` (`new`, `changed`,
+`deleted` or `moved`), `title`, `stage` and `changedAt`. `pageUid` limits the list to a page and its subpages,
+`limit` and `offset` page through it. In live it answers with an error, because nothing waits for publication
+there. Publishing, discarding and changing the stage stay in the workspaces module.
+
+`create_preview_link` creates the preview link of the workspaces module for a page and a language. Anyone who has
+the link sees **every** unpublished change of the whole workspace, without a login, until it expires - the preview
+link lifetime of the workspace, 48 hours by default, returned as `expiresAt`. Any member of a workspace may create
+such a link in the backend, so MCP does not get more rights than the user, but the link ends up in the
+conversation of the client. That is why the tool is off by default and needs the setting `previewLinks`. Expired
+links are removed by the command `cleanup:previewlinks` of the core.
+
 ### Content elements in containers
 
 Container extensions such as `b13/container` nest content elements: a child carries the uid of its container in
@@ -754,6 +772,8 @@ the model chose. Clients use these hints to decide what they run without asking.
 
 - never let a client run the writing tools without confirmation, only the read only ones
 - switch `fileImport` on only where it is needed - it is the one tool that reaches outside of the installation
+- switch `previewLinks` on only where it is needed - a preview link shows every draft of the workspace to anyone
+  who has it, and it is created in the conversation of the client
 - give an api key to a backend user with exactly the permissions the work needs, not to an administrator
 
 **A key is only as valid as its user.** Disabling, deleting or time-limiting the backend user revokes the access
@@ -853,7 +873,9 @@ initialized like in a regular backend request, and every read and write runs thr
   live page. `get_workspaces` lists the workspaces the user may enter, and `switch_workspace` changes the
   workspace exactly like the selector of the backend: the choice is stored at the backend user, so the backend
   follows after its next reload. Without EXT:workspaces everything is live: `get_workspaces` lists live alone
-  and `switch_workspace` answers with an error.
+  and `switch_workspace` answers with an error. `get_workspace_changes` lists the changes of the current workspace
+  the way the workspaces module does - page mounts, page permissions, languages and `tables_select` apply, denied
+  tables are left out.
 - **Writing** goes through the **DataHandler**, so page permissions, `tables_modify`, `non_exclude_fields`, web
   mounts, hooks, reference index, slug generation, workspaces and the record history all apply unchanged. A
   refused write is reported back to the client with the reason TYPO3 gave. An update of an exclude field the

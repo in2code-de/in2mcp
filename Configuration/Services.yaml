@@ -42,3 +42,13 @@ services:
   In2code\In2mcp\Domain\Service\RedirectMatchService:
     arguments:
       $redirectService: '@?TYPO3\CMS\Redirects\Service\RedirectService'
+
+  # EXT:workspaces is optional, without it every change is made in live
+  In2code\In2mcp\Domain\Service\WorkspaceChangeService:
+    arguments:
+      $coreWorkspaceService: '@?TYPO3\CMS\Workspaces\Service\WorkspaceService'
+      $stagesService: '@?TYPO3\CMS\Workspaces\Service\StagesService'
+
+  In2code\In2mcp\Domain\Service\PreviewLinkService:
+    arguments:
+      $previewUriBuilder: '@?TYPO3\CMS\Workspaces\Preview\PreviewUriBuilder'

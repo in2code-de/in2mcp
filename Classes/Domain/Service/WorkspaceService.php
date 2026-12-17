@@ -174,6 +174,21 @@ readonly class WorkspaceService
     /**
      * @throws ToolExecutionException
      */
+    public function assertInWorkspace(): void
+    {
+        $this->assertWorkspacesInstalled();
+        if ($this->getWorkspaceId() === self::LIVE_WORKSPACE) {
+            throw new ToolExecutionException(
+                'The current workspace is live, where every change is visible at once and nothing waits for'
+                . ' publication. Call "get_workspaces" and "switch_workspace" to work in a workspace.',
+                1797500500
+            );
+        }
+    }
+
+    /**
+     * @throws ToolExecutionException
+     */
     private function assertWorkspacesInstalled(): void
     {
         if ($this->isWorkspacesInstalled() === false) {

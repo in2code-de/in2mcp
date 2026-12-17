@@ -10,6 +10,8 @@ use PHPUnit\Framework\Attributes\Test;
 
 final class SystemToolsTest extends AbstractFunctionalTestCase
 {
+    private const WORKSPACES_NOT_INSTALLED = 1756802404;
+
     #[Test]
     public function getBackendUserDescribesTheEditor(): void
     {
@@ -235,6 +237,42 @@ final class SystemToolsTest extends AbstractFunctionalTestCase
             self::assertSame([0], array_column($result['workspaces'], 'uid'));
             self::assertTrue($result['workspaces'][0]['current']);
         }
+    }
+
+    #[Test]
+    public function getWorkspaceChangesExplainsThatWorkspacesAreNotInstalled(): void
+    {
+        foreach ([self::ADMIN, self::EDITOR] as $user) {
+            $this->loginAs($user);
+
+            try {
+                $this->callTool('get_workspace_changes');
+                self::fail('get_workspace_changes answered without EXT:workspaces');
+            } catch (ClientFacingException $exception) {
+                self::assertSame(self::WORKSPACES_NOT_INSTALLED, $exception->getCode());
+            }
+        }
+    }
+
+    #[Test]
+    public function createPreviewLinkExplainsThatWorkspacesAreNotInstalled(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['in2mcp']['previewLinks'] = '1';
+        $this->loginAs(self::ADMIN);
+
+        $this->expectException(ClientFacingException::class);
+        $this->expectExceptionCode(self::WORKSPACES_NOT_INSTALLED);
+        $this->callTool('create_preview_link', ['pageUid' => 2]);
+    }
+
+    #[Test]
+    public function copyRecordWorksWithoutWorkspaces(): void
+    {
+        $this->loginAs(self::EDITOR);
+
+        $result = $this->callTool('copy_record', ['table' => 'pages', 'uid' => 2, 'intoPageUid' => 3]);
+
+        self::assertSame(3, (int)$result['record']['pid']);
     }
 
     #[Test]

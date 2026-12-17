@@ -245,6 +245,15 @@ class TcaService
         return $schema->getCapability(TcaSchemaCapability::SortByField)->getFieldName();
     }
 
+    public function getUpdatedAtField(string $table): ?string
+    {
+        $schema = $this->getSchema($table);
+        if ($schema === null || $schema->hasCapability(TcaSchemaCapability::UpdatedAt) === false) {
+            return null;
+        }
+        return $schema->getCapability(TcaSchemaCapability::UpdatedAt)->getFieldName();
+    }
+
     /**
      * Title of a table as it is shown in the backend
      */

@@ -10,6 +10,9 @@ mcpServerAllowedIps = *
 # cat=basic/enable/0040; type=string; label= Denied tables: Comma separated list of tables that are never read or written through MCP, for every user including administrators - for example tables with personal data. A name ending with "*" denies every table that starts with it ("tx_powermail_domain_model_*"). Deleting a page still deletes such records on it, as in the backend. Users, sessions and internal tables are always denied. While this field is empty, the environment variable IN2MCP_DENIED_TABLES is read instead.
 deniedTables =
 
+# cat=basic/enable/0050; type=boolean; label= Workspace preview links: Allow MCP clients to create a preview link of a page in a workspace, like the button of the workspaces module. Anyone who has the link sees every unpublished change of the workspace without a login until it expires (preview link lifetime of the workspace, 48 hours by default). The link ends up in the conversation of the client, so only switch this on if that is intended.
+previewLinks = 0
+
 # cat=Connections/enable/0100; type=boolean; label= OAuth: Let MCP clients connect with OAuth. The user logs into the TYPO3 backend in the browser (including multi factor authentication) and confirms the access, the client then gets a short-lived token for this user. Needed for ChatGPT and Gemini, and the way to go for a connector that is shared in an organization on claude.ai, because every member connects as themselves.
 oauth = 0
 
