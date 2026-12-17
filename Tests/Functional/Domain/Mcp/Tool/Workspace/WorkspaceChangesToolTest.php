@@ -286,6 +286,33 @@ final class WorkspaceChangesToolTest extends AbstractFunctionalTestCase
     /**
      * @return array<string, mixed>
      */
+    #[Test]
+    #[DataProvider('userDataProvider')]
+    public function createPreviewLinkLeavesATraceWithoutTheKeyword(int $userUid): void
+    {
+        $this->activatePreviewLinks();
+        $this->loginAs($userUid);
+        $this->callTool('switch_workspace', ['workspaceId' => self::DRAFT_WORKSPACE]);
+
+        $result = $this->callTool('create_preview_link', ['pageUid' => 2]);
+
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable('sys_log');
+        $entries = $queryBuilder
+            ->select('*')
+            ->from('sys_log')
+            ->where($queryBuilder->expr()->eq('tablename', $queryBuilder->createNamedParameter('sys_preview')))
+            ->executeQuery()
+            ->fetchAllAssociative();
+        self::assertCount(1, $entries);
+        self::assertSame($userUid, (int)$entries[0]['userid']);
+        self::assertSame(2, (int)$entries[0]['event_pid']);
+        $data = json_decode($entries[0]['log_data'], true);
+        self::assertSame(self::DRAFT_WORKSPACE, $data['workspace']);
+        self::assertSame($result['expiresAt'], $data['expiresAt']);
+        parse_str((string)parse_url($result['url'], PHP_URL_QUERY), $parameters);
+        self::assertStringNotContainsString($parameters['ADMCMD_prev'], json_encode($entries[0]));
+    }
+
     private function findPreview(string $keyword): array
     {
         $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable('sys_preview');

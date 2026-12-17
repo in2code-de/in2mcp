@@ -580,6 +580,10 @@ such a link in the backend, so MCP does not get more rights than the user, but t
 conversation of the client. That is why the tool is off by default and needs the setting `previewLinks`. Expired
 links are removed by the command `cleanup:previewlinks` of the core.
 
+Every link leaves an entry in the TYPO3 log (module "Log", on the page of the link): who created it for which
+workspace, page and language, and until when it is valid. The keyword of the link is not logged, it is what grants
+the access. When the entry can not be written, the link is not handed out.
+
 ### Content elements in containers
 
 Container extensions such as `b13/container` nest content elements: a child carries the uid of its container in
@@ -773,7 +777,9 @@ the model chose. Clients use these hints to decide what they run without asking.
 - never let a client run the writing tools without confirmation, only the read only ones
 - switch `fileImport` on only where it is needed - it is the one tool that reaches outside of the installation
 - switch `previewLinks` on only where it is needed - a preview link shows every draft of the workspace to anyone
-  who has it, and it is created in the conversation of the client
+  who has it, and it is created in the conversation of the client. Do not combine it with `fileImport` without
+  `fileImportAllowedHosts`: a prompt injection in page content could make the model create a link and pass it to
+  any host in the url of a file import
 - give an api key to a backend user with exactly the permissions the work needs, not to an administrator
 
 **A key is only as valid as its user.** Disabling, deleting or time-limiting the backend user revokes the access
@@ -1070,6 +1076,7 @@ A refused read - a page outside of the mounts, a denied table - answers with the
 | `Service\WorkspaceService`     | The workspace of a request, and the overlay of a record with its workspace version |
 | `Service\FileImportService`    | Downloads a file into the storage, streamed and size limited                    |
 | `Service\FileStorageService`   | Common last step of every new file: name, size, `addFile()`, `sys_log`          |
+| `Service\PreviewLinkService`   | Preview link of a page in the current workspace, with an entry in `sys_log`     |
 | `Service\TargetFolderService`  | Resolves the target folder of a new file and refuses it when it is not writable |
 | `Service\FileUploadService`    | Stores the file of the upload endpoint                                          |
 | `Service\UploadTokenService`   | One-time tokens of the upload endpoint, stored as hash                          |

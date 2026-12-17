@@ -13,6 +13,7 @@ use InvalidArgumentException;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Routing\UnableToLinkToPageException;
 use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\SysLog\Action\Database as SystemLogDatabaseAction;
 use TYPO3\CMS\Workspaces\Preview\PreviewUriBuilder;
 
 /**
@@ -22,6 +23,7 @@ use TYPO3\CMS\Workspaces\Preview\PreviewUriBuilder;
 class PreviewLinkService
 {
     private const KEYWORD_PARAMETER = 'ADMCMD_prev';
+    private const PREVIEW_TABLE = 'sys_preview';
 
     public function __construct(
         private readonly ConfigurationService $configurationService,
@@ -56,7 +58,32 @@ class PreviewLinkService
         }
 
         $endtime = $this->previewLinkRepository->findEndtime($this->getKeyword($url));
-        return ['url' => $url, 'expiresAt' => $endtime > 0 ? date(DATE_ATOM, $endtime) : null];
+        $expiresAt = $endtime > 0 ? date(DATE_ATOM, $endtime) : null;
+        $this->log($pageUid, $languageId, $expiresAt);
+        return ['url' => $url, 'expiresAt' => $expiresAt];
+    }
+
+    /**
+     * A link opens every draft of the workspace without login, so an administrator has to be able to trace it. The
+     * keyword itself is never logged, it is the credential. Without a log entry the link is not handed out.
+     *
+     * @throws UserNotFoundException
+     */
+    private function log(int $pageUid, int $languageId, ?string $expiresAt): void
+    {
+        $this->backendUserService->logDatabaseAction(
+            SystemLogDatabaseAction::INSERT,
+            'MCP: Created a preview link of workspace {workspace} for page {page} in language {language},'
+                . ' valid until {expiresAt}',
+            [
+                'workspace' => $this->workspaceService->getWorkspaceId(),
+                'page' => $pageUid,
+                'language' => $languageId,
+                'expiresAt' => $expiresAt ?? 'unknown',
+            ],
+            self::PREVIEW_TABLE,
+            $pageUid
+        );
     }
 
     /**

@@ -8,6 +8,7 @@ use In2code\In2mcp\Domain\Mcp\Authentication\BackendUserAuthenticator;
 use In2code\In2mcp\Domain\Repository\PageRepository;
 use In2code\In2mcp\Exception\UserNotFoundException;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 use TYPO3\CMS\Core\SysLog\Type as SystemLogType;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 
@@ -208,6 +209,33 @@ class BackendUserService
     public function logFileAction(int $action, int $severity, string $message, array $context = []): void
     {
         $this->getBackendUser()->writelog(SystemLogType::FILE, $action, $severity, null, $message, $context);
+    }
+
+    /**
+     * Entry in the database section of the TYPO3 log, for a record that is written past the DataHandler
+     *
+     * @param array<string, mixed> $context
+     * @throws UserNotFoundException
+     */
+    public function logDatabaseAction(
+        int $action,
+        string $message,
+        array $context,
+        string $table,
+        int $pageUid
+    ): void {
+        $this->getBackendUser()->writelog(
+            SystemLogType::DB,
+            $action,
+            SystemLogErrorClassification::MESSAGE,
+            null,
+            $message,
+            $context,
+            $table,
+            '',
+            null,
+            $pageUid
+        );
     }
 
     /**
