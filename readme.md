@@ -134,6 +134,13 @@ offers the reading tools alone.
 `add_file_from_url` is off by default because it makes the server perform an outgoing request that a client
 decides on - only public addresses are accepted, optionally restricted to a list of hosts.
 
+### Prompts and resources
+
+Ready-made tasks a client offers as menu entry or slash command: `audit_page_seo`, `check_translation_status`,
+`create_page_like` and `review_workspace_changes` (with EXT:workspaces only). Resources a person can attach to a
+conversation: `typo3://user`, `typo3://page/{pageUid}` and `typo3://schema/{table}` - read through the matching
+tools, with the same permissions. See [the documentation](Documentation/McpServer.md#prompts-and-resources).
+
 ## Permissions
 
 in2mcp has no permission concept of its own. The OAuth token or the api key identifies a TYPO3 backend user, that

@@ -10,6 +10,7 @@ use In2code\In2mcp\Domain\Repository\OAuthGrantRepository;
 use In2code\In2mcp\Domain\Service\ApiKeyService;
 use In2code\In2mcp\Domain\Service\OAuthTokenService;
 use In2code\In2mcp\Middleware\McpServer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -380,6 +381,144 @@ final class McpServerTest extends AbstractMiddlewareTestCase
         self::assertSame(200, $this->listTools($accessToken)->getStatusCode());
     }
 
+    #[Test]
+    public function promptsAreListedWithoutTheWorkspacePromptWhenWorkspacesAreMissing(): void
+    {
+        $apiKey = $this->createApiKey('editor');
+        $sessionId = $this->initialize($apiKey);
+
+        $result = $this->send($apiKey, 'prompts/list', [], $sessionId);
+
+        $names = array_column($result['result']['prompts'], 'name');
+        sort($names);
+        self::assertSame(['audit_page_seo', 'check_translation_status', 'create_page_like'], $names);
+    }
+
+    #[Test]
+    public function promptWritesTheInstructionWithItsArguments(): void
+    {
+        $apiKey = $this->createApiKey('editor');
+        $sessionId = $this->initialize($apiKey);
+
+        $result = $this->send(
+            $apiKey,
+            'prompts/get',
+            ['name' => 'audit_page_seo', 'arguments' => ['pageUid' => '2', 'languageId' => '1']],
+            $sessionId
+        );
+
+        $message = $result['result']['messages'][0];
+        self::assertSame('user', $message['role']);
+        self::assertStringContainsString('page 2 in the language 1', $message['content']['text']);
+    }
+
+    public static function invalidPromptArgumentsDataProvider(): array
+    {
+        return [
+            'no number' => [['pageUid' => 'two'], 'has to be a number'],
+            'missing required argument' => [[], 'Required argument "pageUid" is missing'],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     */
+    #[Test]
+    #[DataProvider('invalidPromptArgumentsDataProvider')]
+    public function promptWithInvalidArgumentsAnswersWithTheReason(array $arguments, string $reason): void
+    {
+        $apiKey = $this->createApiKey('editor');
+        $sessionId = $this->initialize($apiKey);
+
+        $result = $this->send(
+            $apiKey,
+            'prompts/get',
+            ['name' => 'audit_page_seo', 'arguments' => (object)$arguments],
+            $sessionId
+        );
+
+        self::assertStringContainsString($reason, $result['error']['message']);
+    }
+
+    #[Test]
+    public function resourcesAndResourceTemplatesAreListed(): void
+    {
+        $apiKey = $this->createApiKey('editor');
+        $sessionId = $this->initialize($apiKey);
+
+        $resources = $this->send($apiKey, 'resources/list', [], $sessionId)['result']['resources'];
+        $templates = $this->send($apiKey, 'resources/templates/list', [], $sessionId)['result']['resourceTemplates'];
+
+        self::assertSame(['typo3://user'], array_column($resources, 'uri'));
+        $uriTemplates = array_column($templates, 'uriTemplate');
+        sort($uriTemplates);
+        self::assertSame(['typo3://page/{pageUid}', 'typo3://schema/{table}'], $uriTemplates);
+    }
+
+    #[Test]
+    public function pageResourceReturnsWhatTheToolReturns(): void
+    {
+        $apiKey = $this->createApiKey('editor');
+        $sessionId = $this->initialize($apiKey);
+
+        $resource = $this->send($apiKey, 'resources/read', ['uri' => 'typo3://page/2'], $sessionId);
+        $tool = $this->send($apiKey, 'tools/call', ['name' => 'get_page', 'arguments' => ['pageUid' => 2]], $sessionId);
+
+        $contents = $resource['result']['contents'][0];
+        self::assertSame('application/json', $contents['mimeType']);
+        self::assertSame($tool['result']['structuredContent'], json_decode($contents['text'], true));
+    }
+
+    #[Test]
+    public function userResourceDescribesTheUserOfTheConnection(): void
+    {
+        $apiKey = $this->createApiKey('editor');
+        $sessionId = $this->initialize($apiKey);
+
+        $result = $this->send($apiKey, 'resources/read', ['uri' => 'typo3://user'], $sessionId);
+
+        self::assertSame('editor', json_decode($result['result']['contents'][0]['text'], true)['username']);
+    }
+
+    #[Test]
+    public function pageResourceRefusesAPageOutsideOfTheMount(): void
+    {
+        $apiKey = $this->createApiKey('editor');
+        $sessionId = $this->initialize($apiKey);
+
+        $result = $this->send($apiKey, 'resources/read', ['uri' => 'typo3://page/4'], $sessionId);
+
+        self::assertArrayNotHasKey('result', $result);
+        self::assertStringContainsString('not allowed to see it', $result['error']['message']);
+    }
+
+    #[Test]
+    public function schemaResourceRefusesADeniedTable(): void
+    {
+        $apiKey = $this->createApiKey('admin');
+        $sessionId = $this->initialize($apiKey);
+
+        $result = $this->send($apiKey, 'resources/read', ['uri' => 'typo3://schema/be_users'], $sessionId);
+
+        self::assertArrayNotHasKey('result', $result);
+        self::assertStringContainsString('never accessible through MCP', $result['error']['message']);
+    }
+
+    #[Test]
+    public function accessTokenWithReadAccessGetsPromptsAndResources(): void
+    {
+        $this->enableOAuth();
+        $token = $this->issueAccessToken(self::ADMIN, AccessScope::Read);
+
+        $prompts = $this->decode($this->process($this->createStatelessRequest($token, 'prompts/list')));
+        $resource = $this->decode($this->process(
+            $this->createStatelessRequest($token, 'resources/read', ['uri' => 'typo3://user'])
+        ));
+
+        self::assertNotSame([], $prompts['result']['prompts']);
+        self::assertSame('admin', json_decode($resource['result']['contents'][0]['text'], true)['username']);
+    }
+
     private function listTools(string $credential): ResponseInterface
     {
         return $this->process($this->createStatelessRequest($credential, 'tools/list'));
@@ -510,8 +649,9 @@ final class McpServerTest extends AbstractMiddlewareTestCase
             ->withBody((new StreamFactory())->createStream(json_encode($message, JSON_THROW_ON_ERROR)))
             ->withHeader('MCP-Protocol-Version', self::STATELESS_PROTOCOL_VERSION)
             ->withHeader('Mcp-Method', $method);
-        if (is_string($parameters['name'] ?? null)) {
-            $request = $request->withHeader('Mcp-Name', $parameters['name']);
+        $name = $parameters['name'] ?? $parameters['uri'] ?? null;
+        if (is_string($name)) {
+            $request = $request->withHeader('Mcp-Name', $name);
         }
         return $request;
     }

@@ -1010,6 +1010,32 @@ not name the internal address a host resolved to.
 
 ---
 
+## Prompts and resources
+
+Besides tools the server offers prompts and resources. Both are chosen by the person in the client, not by the
+model, and both only read - a connection with a read-only token gets them as well.
+
+A **prompt** is a ready-made task, offered by a client like Claude Desktop in its menu or as slash command. It only
+writes the instruction for the model, which then does the work with the tools and their permissions:
+
+| Prompt                     | Arguments                      | What it does                                                                 |
+|----------------------------|--------------------------------|------------------------------------------------------------------------------|
+| `audit_page_seo`           | `pageUid`, `languageId`        | Checks title, description, headings and alternative texts and suggests fixes |
+| `check_translation_status` | `pageUid`, `languageId`        | Lists the pages and content elements below a page that lack a translation    |
+| `create_page_like`         | `sourcePageUid`, `topic`       | Builds a hidden page about a topic like an existing page, with `copy_record` |
+| `review_workspace_changes` | `pageUid` (optional)           | Summarizes the unpublished changes for a review - only with EXT:workspaces  |
+
+Every prompt asks the model to change nothing before the user agreed. A **resource** is context the person attaches
+to a conversation like a file. It is read through the matching tool, with exactly its permissions:
+
+| Resource                  | Same as                       |
+|---------------------------|-------------------------------|
+| `typo3://user`            | `get_backend_user`            |
+| `typo3://page/{pageUid}`  | `get_page` in the default language |
+| `typo3://schema/{table}`  | `get_schema` with `table`     |
+
+A refused read - a page outside of the mounts, a denied table - answers with the message of the tool as error.
+
 ## Architecture
 
 | Class                          | Task                                                                          |
@@ -1021,10 +1047,14 @@ not name the internal address a host resolved to.
 | `BackendUserAuthenticator`     | Initializes that user for the request and removes the session afterwards       |
 | `BackendUserRepository`        | Looks up the hashed api key of a backend user                                  |
 | `RateLimiter\RateLimiterFactory`| Sliding window limiter for failing authentications                            |
-| `Mcp\ServerFactory`            | Builds the MCP server and registers every tool                                 |
+| `Mcp\ServerFactory`            | Builds the MCP server and registers every tool, prompt and resource            |
 | `Mcp\Converter\McpToolSchemaConverter` | Turns a tool parameter definition into a json schema                   |
 | `Mcp\Executer\ToolExecuter`    | Runs a tool for a `tools/call` and formats the result                          |
 | `Mcp\Tool\ToolRegistry`        | Collects everything tagged `in2mcp.tool`                                       |
+| `Mcp\Prompt\PromptRegistry`    | Collects everything tagged `in2mcp.prompt` and drops what is not available here |
+| `Mcp\Resource\ResourceRegistry`| Collects everything tagged `in2mcp.resource`                                   |
+| `Mcp\Executer\PromptExecuter`  | Answers `prompts/get` with the instruction of a prompt                         |
+| `Mcp\Executer\ResourceExecuter`| Answers `resources/read`, `ResourceTemplateExecuter` for a uri with a placeholder |
 | `Service\DataHandlerService`   | The only place that writes - always through the DataHandler                     |
 | `Service\BackendUserService`   | Single point of access to the authenticated user and its permissions            |
 | `Service\TcaService`           | Answers what page types, content types and fields exist here (Schema API)       |
@@ -1083,6 +1113,17 @@ A tool that extends `AbstractTool` is taken as destructive unless it says otherw
 runs it. A tool that only reads sets `protected const READ_ONLY = true;`, a tool that only adds something sets
 `protected const DESTRUCTIVE = false;`, and a tool that reaches outside of the installation sets
 `protected const OPEN_WORLD = true;`. These become the MCP tool annotations.
+
+### Adding a prompt or a resource
+
+A prompt implements `Mcp\Prompt\PromptInterface` (or extends `AbstractPrompt`), a resource
+`Mcp\Resource\ResourceInterface`; both are tagged and registered like tools. A prompt that needs an optional
+extension answers `isAvailable()` with false without it. A resource reads through a reading tool, never on its own,
+so that it can not see more than the tool. A uri with a placeholder like `typo3://page/{pageUid}` becomes a
+resource template.
+
+Only the message of a `ClientFacingException` reaches the client, as `PromptGetException` or
+`ResourceReadException` - any other exception is logged by the sdk and answered with a generic error.
 
 ### Tool results
 

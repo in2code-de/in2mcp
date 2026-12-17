@@ -52,6 +52,9 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A test that switches a setting must not leave it switched for the tests after it
+        $configuration = $this->configurationToUseInTestInstance['EXTENSIONS']['in2mcp'];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['in2mcp'] = $configuration;
         $this->importCSVDataSet(__DIR__ . '/Fixtures/BackendUsers.csv');
         $this->importCSVDataSet(__DIR__ . '/Fixtures/Pages.csv');
     }

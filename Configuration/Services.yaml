@@ -7,6 +7,10 @@ services:
   _instanceof:
     In2code\In2mcp\Domain\Mcp\Tool\ToolInterface:
       tags: ['in2mcp.tool']
+    In2code\In2mcp\Domain\Mcp\Prompt\PromptInterface:
+      tags: ['in2mcp.prompt']
+    In2code\In2mcp\Domain\Mcp\Resource\ResourceInterface:
+      tags: ['in2mcp.resource']
 
   In2code\In2mcp\:
     resource: '../Classes/*'
@@ -15,6 +19,14 @@ services:
   In2code\In2mcp\Domain\Mcp\Tool\ToolRegistry:
     arguments:
       $tools: !tagged_iterator in2mcp.tool
+
+  In2code\In2mcp\Domain\Mcp\Prompt\PromptRegistry:
+    arguments:
+      $prompts: !tagged_iterator in2mcp.prompt
+
+  In2code\In2mcp\Domain\Mcp\Resource\ResourceRegistry:
+    arguments:
+      $resources: !tagged_iterator in2mcp.resource
 
   In2code\In2mcp\Domain\Repository\BackendUserRepository:
     arguments:
