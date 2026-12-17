@@ -9,6 +9,9 @@ the permissions of that user**.
 
 ## Setup
 
+in2mcp needs a TYPO3 in composer mode: `composer require in2code/in2mcp`. Classic mode is not supported, because
+the extension depends on the MCP PHP SDK (`mcp/sdk`) and its packages, which are not part of the TER package.
+
 ### 1. Activate the server
 
 The settings are in the extension configuration of in2mcp: the server on the tab "Basic", OAuth and api keys on

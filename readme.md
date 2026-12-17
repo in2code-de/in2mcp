@@ -178,18 +178,15 @@ for the full picture.
 
 - TYPO3 13.4 LTS or 14.x
 - PHP 8.2 or higher
+- Composer mode - classic mode (an installation from the TER in the extension manager) is not supported, because
+  the extension needs the [MCP PHP SDK](https://github.com/modelcontextprotocol/php-sdk) (`mcp/sdk`) and its
+  dependencies, which only composer installs
 
 ## Installation
-
-### With composer
 
 ```
 composer require in2code/in2mcp
 ```
-
-### With extension manager
-
-Search for `in2mcp` in the TYPO3 extension manager and install it.
 
 ## Contribution with DDEV
 

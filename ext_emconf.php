@@ -1,7 +1,7 @@
 <?php
 $EM_CONF[$_EXTKEY] = [
     'title' => 'in2mcp - MCP Server for TYPO3',
-    'description' => 'Model Context Protocol (MCP) server for TYPO3 - connect Claude, Gemini and other MCP clients to your TYPO3 installation',
+    'description' => 'Model Context Protocol (MCP) server for TYPO3 - connect Claude, Gemini and other MCP clients to your TYPO3 installation (composer mode only)',
     'category' => 'plugin',
     'version' => '10.0.0',
     'author' => 'Alex Kellner',
