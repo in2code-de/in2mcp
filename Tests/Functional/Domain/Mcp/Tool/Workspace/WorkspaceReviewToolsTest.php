@@ -92,6 +92,48 @@ final class WorkspaceReviewToolsTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function sendToStageRefusesAMemberLeavingACustomStageWithoutResponsibility(): void
+    {
+        $customStageUid = $this->createCustomStage();
+        $this->loginInDraft(self::EDITOR);
+        $this->changeHeader(1, 'Draft header');
+        $records = [['table' => 'tt_content', 'uid' => 1]];
+        $this->callTool('send_to_stage', ['records' => $records]);
+        self::assertSame($customStageUid, $this->getStageOfChange('tt_content', 1));
+
+        try {
+            $this->callTool('send_to_stage', ['records' => $records]);
+            self::fail('A member who is not responsible for the custom stage must not send the change on');
+        } catch (ClientFacingException) {
+            self::assertSame($customStageUid, $this->getStageOfChange('tt_content', 1));
+        }
+    }
+
+    public static function responsiblePersonsDataProvider(): array
+    {
+        return [
+            'responsible user' => ['be_users_' . self::EDITOR],
+            'responsible group' => ['be_groups_1'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('responsiblePersonsDataProvider')]
+    public function sendToStageLetsAResponsibleMemberLeaveACustomStage(string $responsiblePersons): void
+    {
+        $this->createCustomStage($responsiblePersons);
+        $this->loginInDraft(self::EDITOR);
+        $this->changeHeader(1, 'Draft header');
+        $records = [['table' => 'tt_content', 'uid' => 1]];
+        $this->callTool('send_to_stage', ['records' => $records]);
+
+        $result = $this->callTool('send_to_stage', ['records' => $records]);
+
+        self::assertSame(self::STAGE_READY_TO_PUBLISH, $result['stage']['id']);
+        self::assertSame(self::STAGE_READY_TO_PUBLISH, $this->getStageOfChange('tt_content', 1));
+    }
+
+    #[Test]
     public function sendToStageSendsANewRecord(): void
     {
         $this->loginInDraft(self::EDITOR);
@@ -286,12 +328,21 @@ final class WorkspaceReviewToolsTest extends AbstractFunctionalTestCase
         return reset($changes)['stage']['id'];
     }
 
-    private function createCustomStage(): int
+    // Like the backend: the workspace counts its custom stages, the stage lists the people responsible for it
+    private function createCustomStage(string $responsiblePersons = ''): int
     {
         $connection = $this->getConnectionPool()->getConnectionForTable('sys_workspace_stage');
-        $stage = ['pid' => 0, 'parentid' => self::DRAFT_WORKSPACE, 'title' => 'Review'];
+        $stage = [
+            'pid' => 0,
+            'parentid' => self::DRAFT_WORKSPACE,
+            'title' => 'Review',
+            'responsible_persons' => $responsiblePersons,
+        ];
         $connection->insert('sys_workspace_stage', $stage);
-        return (int)$connection->lastInsertId();
+        $stageUid = (int)$connection->lastInsertId();
+        $this->getConnectionPool()->getConnectionForTable('sys_workspace')
+            ->update('sys_workspace', ['custom_stages' => 1], ['uid' => self::DRAFT_WORKSPACE]);
+        return $stageUid;
     }
 
     private function setPublishAccess(int $publishAccess): void
