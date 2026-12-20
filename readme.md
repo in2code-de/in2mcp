@@ -45,8 +45,8 @@ exposes `tools`, `resources` and `prompts`, the LLM decides when to call them.
   table, translations, files and file references, to resolve urls, find references, sort content and clear caches -
   see [Tools](#tools).
 - **With or without workspaces**: without EXT:workspaces every change goes live directly. With workspaces a client
-  works in the workspace of the user, can list and switch workspaces, and changes can be reviewed and published in
-  the backend before visitors see them.
+  works in the workspace of the user, can list and switch workspaces, send changes through the review stages and
+  publish them - with the stage permissions and publish access the user has in the workspaces module.
 - **OAuth or api key**: OAuth with PKCE for claude.ai, ChatGPT, Gemini and Claude Desktop - every user connects with
   their own backend login including multi factor authentication and may grant read access only. An api key for
   scripts and clients without a browser.
@@ -69,6 +69,7 @@ Once connected, editors talk to TYPO3 in plain language. A few examples and the 
 | "Sort the teasers on the start page alphabetically"                                | `sort_content_elements`                                             |
 | "Oops, bring back the page I just deleted"                                         | `restore_record` - with its subpages and content                     |
 | "Put the new texts into the workspace Draft and give me a preview link"            | `switch_workspace`, `create_content_element`, `create_preview_link` |
+| "Send my changes on page Jobs to review" / "Publish them"                           | `get_workspace_changes`, `send_to_stage`, `publish_workspace_changes` |
 | "Upload this PDF and link it in the text of the page Downloads"                    | `create_file_upload`, `update_content_element`                      |
 
 Ready-made prompts like `audit_page_seo` or `check_translation_status` appear as menu entries or slash commands in
@@ -153,6 +154,8 @@ Administrators connect only while the setting `mcpServerAllowAdministrators` is 
 | `delete_file`            | Delete a file through the file storage, only one that no record uses anymore                                |
 | `clear_cache`            | Clear the cache of all pages, of a single page or everything                                                |
 | `switch_workspace`       | Change the workspace all following reads and changes happen in                                              |
+| `send_to_stage`          | Send workspace changes to the next or previous stage, like the buttons of the workspaces module             |
+| `publish_workspace_changes` | Publish workspace changes with the publish access of the user                                            |
 | `create_preview_link`    | Preview link of a page in a workspace for people without login - **off by default** (`previewLinks`)        |
 
 `add_file_from_url` is off by default because it makes the server perform an outgoing request that a client

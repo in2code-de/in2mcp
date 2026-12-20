@@ -65,6 +65,7 @@ class ReviewWorkspaceChangesPrompt extends AbstractPrompt
             . 'Report the changes grouped by page: what changed, in which stage it is, and anything that looks'
             . ' unintended or incomplete - empty texts, placeholder content, missing translations, deleted content'
             . ' that other pages still link to (check with "find_references"). Answer in the language the user'
-            . ' writes in. Publishing happens in the workspaces module of the TYPO3 backend.';
+            . ' writes in. Afterwards offer to send the changes on with "send_to_stage" or to publish them with'
+            . ' "publish_workspace_changes", but only do so when the user asks for it.';
     }
 }

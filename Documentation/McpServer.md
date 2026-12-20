@@ -311,6 +311,8 @@ MCP_URL=https://your-domain.org/typo3/mcp Tests/Manual/mcpclient.sh <key> \
 | `copy_record`            | Copy a record, a page with its content and optionally its subpages |
 | `sort_content_elements`  | Put the content elements of one column into a given order        |
 | `switch_workspace`       | Change the workspace, like the workspace selector of the backend  |
+| `send_to_stage`          | Send workspace changes to the next or previous stage              |
+| `publish_workspace_changes` | Publish workspace changes, so visitors see them                |
 | `create_preview_link`    | Preview link of a page in a workspace without login - **off by default** (`previewLinks`) |
 
 `get_schema` exists because page types, content types, tables and fields differ per installation. A client that
@@ -600,7 +602,23 @@ In a workspace every change is a draft. `get_workspace_changes` lists what is wa
 first: table, `uid` (the uid of the live record, like in every other tool), `pageUid`, `action` (`new`, `changed`,
 `deleted` or `moved`), `title`, `stage` and `changedAt`. `pageUid` limits the list to a page and its subpages,
 `limit` and `offset` page through it. In live it answers with an error, because nothing waits for publication
-there. Publishing, discarding and changing the stage stay in the workspaces module.
+there. Discarding a change stays in the workspaces module.
+
+`send_to_stage` and `publish_workspace_changes` are the buttons of the workspaces module. Both take a list of
+`records` - `table` and `uid` exactly as `get_workspace_changes` returns them, up to 100 per call.
+
+- `send_to_stage` sends the changes to the next stage - "Editing", the custom stages of the workspace in their
+  order, "Ready to publish" - or with `"direction": "previous"` back. All changes of one call have to be in the
+  same stage. A `comment` goes into the history and into the notification email that TYPO3 sends when the
+  workspace is configured for it. The step after "Ready to publish" is publishing, which `send_to_stage` refuses
+  and leaves to the tool of its own.
+- `publish_workspace_changes` publishes the changes: the live version is replaced, visitors see them at once. It
+  is marked destructive, so a client asks before it runs it.
+- who may do what is decided by EXT:workspaces exactly as in the module: leaving a stage needs the permission for
+  that stage (a member can send a change to "Ready to publish", but not take it back from there), publishing needs
+  publish access to the workspace, and a workspace can allow publishing only to its owners or only from "Ready to
+  publish". Edit permission on the page and `tables_modify` apply to every change, denied and read only tables are
+  refused.
 
 `create_preview_link` creates the preview link of the workspaces module for a page and a language. Anyone who has
 the link sees **every** unpublished change of the whole workspace, without a login, until it expires - the preview
@@ -800,8 +818,8 @@ the backend user revokes it immediately.
 form, or a page an external author wrote, ends up in the context of the model as soon as a tool reads it, and a
 model may follow what it finds there. This cannot be solved on the server, but in2mcp tells the client which
 tools are harmless: every tool carries the MCP annotations `readOnlyHint`, `destructiveHint` and `openWorldHint`.
-Reading tools are marked read only, `update_*`, `delete_*` and `move_record` destructive (`copy_record` and
-`restore_record` only add records and are not), and `add_file_from_url` open world, because it makes the server send a request to an address
+Reading tools are marked read only, `update_*`, `delete_*`, `move_record` and `publish_workspace_changes`
+destructive (`copy_record`, `restore_record` and `send_to_stage` only add records or change a stage and are not), and `add_file_from_url` open world, because it makes the server send a request to an address
 the model chose. Clients use these hints to decide what they run without asking. Recommendations:
 
 - never let a client run the writing tools without confirmation, only the read only ones
@@ -913,7 +931,8 @@ initialized like in a regular backend request, and every read and write runs thr
   follows after its next reload. Without EXT:workspaces everything is live: `get_workspaces` lists live alone
   and `switch_workspace` answers with an error. `get_workspace_changes` lists the changes of the current workspace
   the way the workspaces module does - page mounts, page permissions, languages and `tables_select` apply, denied
-  tables are left out.
+  tables are left out. `send_to_stage` and `publish_workspace_changes` run the commands of the module through the
+  DataHandler, so stage permissions and publish access of the workspace apply.
 - **Writing** goes through the **DataHandler**, so page permissions, `tables_modify`, `non_exclude_fields`, web
   mounts, hooks, reference index, slug generation, workspaces and the record history all apply unchanged. A
   refused write is reported back to the client with the reason TYPO3 gave. An update of an exclude field the
@@ -1106,6 +1125,7 @@ A refused read - a page outside of the mounts, a denied table - answers with the
 | `Service\TableAccessService`   | Decides which tables may be read and written at all                             |
 | `Service\RecordPositionService` | Turns "into a page" or "behind a record" into the target of a move or copy     |
 | `Service\CopyAccessService`    | Refuses a page copy that would take records of denied tables along              |
+| `Service\WorkspaceReviewService` | Finds the versions of workspace changes and the stage before or after theirs |
 | `Service\RecordRestorationService` | Finds what was deleted together with a page and restores it in one run     |
 | `Repository\RecordRepository`  | Reads records of any table                                                      |
 | `Repository\FileRepository`    | Reads files and the references that point at them                               |

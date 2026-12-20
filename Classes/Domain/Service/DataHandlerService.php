@@ -208,6 +208,51 @@ class DataHandlerService
     }
 
     /**
+     * Moves workspace versions to another stage like the workspaces module. Whether the user may leave the
+     * current stage and edit the records is checked by EXT:workspaces.
+     *
+     * @param list<array{table: string, liveUid: int, versionUid: int}> $versions
+     * @throws DataHandlerException
+     * @throws TableNotAccessibleException
+     * @throws UserNotFoundException
+     */
+    public function setStage(array $versions, int $stageId, string $comment): void
+    {
+        $commandMap = [];
+        foreach ($versions as $version) {
+            $this->tableAccessService->assertWritable($version['table']);
+            $commandMap[$version['table']][$version['versionUid']]['version'] = [
+                'action' => 'setStage',
+                'stageId' => $stageId,
+                'comment' => $comment,
+            ];
+        }
+        $this->process([], $commandMap);
+    }
+
+    /**
+     * Publishes workspace versions like the workspaces module. Publish access and the publish stage are checked
+     * by EXT:workspaces.
+     *
+     * @param list<array{table: string, liveUid: int, versionUid: int}> $versions
+     * @throws DataHandlerException
+     * @throws TableNotAccessibleException
+     * @throws UserNotFoundException
+     */
+    public function publishVersions(array $versions): void
+    {
+        $commandMap = [];
+        foreach ($versions as $version) {
+            $this->tableAccessService->assertWritable($version['table']);
+            $commandMap[$version['table']][$version['liveUid']]['version'] = [
+                'action' => 'swap',
+                'swapWith' => $version['versionUid'],
+            ];
+        }
+        $this->process([], $commandMap);
+    }
+
+    /**
      * Moves a record. A negative target uid means "behind the record with this uid", a positive one means
      * "into the page with this uid".
      *
