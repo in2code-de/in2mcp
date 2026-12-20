@@ -18,6 +18,7 @@ Ready created frontend without the need of a backend login:
 
 - [Introduction](#introduction)
 - [Why in2mcp](#why-in2mcp)
+- [What you can ask](#what-you-can-ask)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
@@ -52,6 +53,26 @@ exposes `tools`, `resources` and `prompts`, the LLM decides when to call them.
 - **Automated tests**: more than 800 unit and functional tests run on every push with PHP 8.2 to 8.4 and with
   TYPO3 13.4 and 14.3, covering the tools as administrator and as editor, permissions, denied tables,
   authentication and OAuth.
+
+## What you can ask
+
+Once connected, editors talk to TYPO3 in plain language. A few examples and the tools a client picks for them:
+
+| Ask your assistant                                                                 | What happens                                                        |
+|------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| "Create a landing page about our new product below Products, like the page Services" | `get_page_tree`, `get_page`, `copy_record`, `update_content_element` |
+| "Translate the page About us into German"                                          | `localize_record` for the page and every content element            |
+| "Which images on the page Team have no alternative text? Add one."                  | `get_page`, `get_record`, `update_record` on the file references     |
+| "Why does https://example.org/old-offer show a 404?"                               | `resolve_url` - site, language, redirect and the page behind the url |
+| "Which pages link to the page Contact?"                                             | `find_references` from the reference index                          |
+| "What did my colleagues change on the website this week?"                          | `get_recently_changed_pages`, `get_recently_changed_content`         |
+| "Sort the teasers on the start page alphabetically"                                | `sort_content_elements`                                             |
+| "Oops, bring back the page I just deleted"                                         | `restore_record` - with its subpages and content                     |
+| "Put the new texts into the workspace Draft and give me a preview link"            | `switch_workspace`, `create_content_element`, `create_preview_link` |
+| "Upload this PDF and link it in the text of the page Downloads"                    | `create_file_upload`, `update_content_element`                      |
+
+Ready-made prompts like `audit_page_seo` or `check_translation_status` appear as menu entries or slash commands in
+clients that support them, see [Prompts and resources](#prompts-and-resources).
 
 ## Quick start
 
