@@ -124,6 +124,7 @@ Administrators connect only while the setting `mcpServerAllowAdministrators` is 
 | `copy_record`            | Copy a record into a page or behind another record, a page with its content and optionally its subpages     |
 | `sort_content_elements`  | Put the content elements of one column into a given order in one call                                       |
 | `delete_record`          | Delete a record of any table (restorable in the recycler), a page with its subpages and content             |
+| `restore_record`         | Restore a deleted record, a page together with the subpages and content that were deleted with it           |
 | `add_file_from_url`      | Download a file from a public url into the file storage - **off by default** (setting `fileImport`)         |
 | `add_file_from_content`  | Store a small file passed as base64 - **off by default** (setting `fileUpload`)                             |
 | `create_file_upload`     | One-time upload url for a local file of any size, for clients with a shell - **off by default** (`fileUpload`) |

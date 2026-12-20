@@ -28,7 +28,7 @@ final class McpServerTest extends AbstractMiddlewareTestCase
     private const META_CLIENT_CAPABILITIES = 'io.modelcontextprotocol/clientCapabilities';
     private const META_CLIENT_INFO = 'io.modelcontextprotocol/clientInfo';
     private const SESSION_HEADER = 'Mcp-Session-Id';
-    private const REGISTERED_TOOLS = 36;
+    private const REGISTERED_TOOLS = 37;
     private const RATE_LIMITED_ADDRESS = '203.0.113.20';
     private const FAILED_AUTHENTICATIONS_LIMIT = 3;
     private const RATE_LIMITER_CACHE = 'ratelimiter';
@@ -45,6 +45,7 @@ final class McpServerTest extends AbstractMiddlewareTestCase
         self::assertTrue($tools['get_page_tree']['annotations']['readOnlyHint']);
         self::assertTrue($tools['delete_record']['annotations']['destructiveHint']);
         self::assertFalse($tools['copy_record']['annotations']['destructiveHint']);
+        self::assertFalse($tools['restore_record']['annotations']['destructiveHint']);
         self::assertTrue($tools['get_workspace_changes']['annotations']['readOnlyHint']);
         self::assertFalse($tools['create_preview_link']['annotations']['readOnlyHint']);
         self::assertTrue($tools['add_file_from_url']['annotations']['openWorldHint']);

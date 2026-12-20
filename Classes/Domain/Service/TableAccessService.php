@@ -123,6 +123,20 @@ class TableAccessService
     }
 
     /**
+     * @throws UserNotFoundException
+     */
+    public function isWritable(string $table): bool
+    {
+        try {
+            $this->assertWritable($table);
+            $isWritable = true;
+        } catch (TableNotAccessibleException) {
+            $isWritable = false;
+        }
+        return $isWritable;
+    }
+
+    /**
      * Every table this client may write, so it can find out what is possible instead of trying table names
      *
      * @return string[]

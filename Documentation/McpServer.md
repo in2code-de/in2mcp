@@ -306,6 +306,7 @@ MCP_URL=https://your-domain.org/typo3/mcp Tests/Manual/mcpclient.sh <key> \
 | `add_file_reference`     | Connect an existing file to a file field of a record             |
 | `delete_file`            | Delete a file that is not used anymore, through the file storage |
 | `delete_record`          | Delete a record of any table (recoverable)                       |
+| `restore_record`         | Restore a deleted record, a page with what was deleted with it   |
 | `move_record`            | Move a record, including into another column or container        |
 | `copy_record`            | Copy a record, a page with its content and optionally its subpages |
 | `sort_content_elements`  | Put the content elements of one column into a given order        |
@@ -578,6 +579,21 @@ therefore refuses a page as long as such a record is on it or, with `withSubpage
 the tables. A table the user may not modify anyway is no reason for a refusal, because TYPO3 leaves it out of the
 copy. Copy such a page in the backend, or create a new page and copy its content elements.
 
+### Restoring
+
+`restore_record` is the recycler of the backend: it takes the table and uid of a deleted record and brings it back.
+The DataHandler alone would restore a page without its content, so for a page in2mcp looks up in the history
+everything that was deleted in the **same** action - subpages, page translations, content elements and other
+records on these pages - and restores it along. A content element that was deleted on its own before the page stays
+deleted. The result lists every restored record as `restoredRecords`.
+
+- a record on a page that is deleted itself is refused: restore the page, its records come along
+- restoring a page needs the permission to delete that page, everything else is checked by the DataHandler like a
+  restore in the recycler - page mounts, `tables_modify` and the permission to create on the parent page
+- records of a denied or read only table stay deleted, even when they were deleted together with the page
+- only in the live workspace: a record deleted in a workspace is a change waiting for publication, which is
+  discarded in the workspace module
+
 ### Workspace changes and previews
 
 In a workspace every change is a draft. `get_workspace_changes` lists what is waiting for publication, newest
@@ -784,8 +800,8 @@ the backend user revokes it immediately.
 form, or a page an external author wrote, ends up in the context of the model as soon as a tool reads it, and a
 model may follow what it finds there. This cannot be solved on the server, but in2mcp tells the client which
 tools are harmless: every tool carries the MCP annotations `readOnlyHint`, `destructiveHint` and `openWorldHint`.
-Reading tools are marked read only, `update_*`, `delete_*` and `move_record` destructive (`copy_record` only adds
-records and is not), and `add_file_from_url` open world, because it makes the server send a request to an address
+Reading tools are marked read only, `update_*`, `delete_*` and `move_record` destructive (`copy_record` and
+`restore_record` only add records and are not), and `add_file_from_url` open world, because it makes the server send a request to an address
 the model chose. Clients use these hints to decide what they run without asking. Recommendations:
 
 - never let a client run the writing tools without confirmation, only the read only ones
@@ -970,6 +986,8 @@ deniedTables = tx_powermail_domain_model_*,tt_address
   does - the denial protects the content of those records, not the page from being deleted
 - copying a page with `copy_record` is refused while the page - or with `withSubpages` one of its subpages - holds
   records of a denied or read only table the DataHandler would copy along, see [Copying](#copying)
+- restoring a page with `restore_record` leaves the records of a denied table on it deleted, see
+  [Restoring](#restoring)
 
 ### Changing the built-in tables
 
@@ -1088,6 +1106,7 @@ A refused read - a page outside of the mounts, a denied table - answers with the
 | `Service\TableAccessService`   | Decides which tables may be read and written at all                             |
 | `Service\RecordPositionService` | Turns "into a page" or "behind a record" into the target of a move or copy     |
 | `Service\CopyAccessService`    | Refuses a page copy that would take records of denied tables along              |
+| `Service\RecordRestorationService` | Finds what was deleted together with a page and restores it in one run     |
 | `Repository\RecordRepository`  | Reads records of any table                                                      |
 | `Repository\FileRepository`    | Reads files and the references that point at them                               |
 | `Repository\RecordQueryBuilderFactory` | Query builder for records: no deleted ones, no drafts of other workspaces |

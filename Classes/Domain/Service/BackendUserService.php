@@ -81,6 +81,17 @@ class BackendUserService
     }
 
     /**
+     * The core calculates the permissions of a deleted page only when it is told to look at deleted pages
+     *
+     * @param array<string, mixed> $page
+     * @throws UserNotFoundException
+     */
+    public function hasPermissionOnDeletedPage(array $page, int $permission): bool
+    {
+        return $this->getBackendUser()->doesUserHaveAccess($page, $permission, false);
+    }
+
+    /**
      * @return int[] Page uids of the web mounts, an empty list means the whole tree (admin)
      * @throws UserNotFoundException
      */

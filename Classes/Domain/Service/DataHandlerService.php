@@ -189,6 +189,25 @@ class DataHandlerService
     }
 
     /**
+     * Restores soft deleted records like the recycler. The DataHandler restores a record only while its page
+     * exists, so a page has to come before the records and subpages on it.
+     *
+     * @param array<string, list<int>> $records table => uids
+     * @throws DataHandlerException
+     * @throws TableNotAccessibleException
+     * @throws UserNotFoundException
+     */
+    public function restoreRecords(array $records): void
+    {
+        $commandMap = [];
+        foreach ($records as $table => $uids) {
+            $this->tableAccessService->assertWritable($table);
+            $commandMap[$table] = array_fill_keys($uids, ['undelete' => 1]);
+        }
+        $this->process([], $commandMap);
+    }
+
+    /**
      * Moves a record. A negative target uid means "behind the record with this uid", a positive one means
      * "into the page with this uid".
      *
