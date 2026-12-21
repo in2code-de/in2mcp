@@ -50,9 +50,10 @@ exposes `tools`, `resources` and `prompts`, the LLM decides when to call them.
 - **OAuth or api key**: OAuth with PKCE for claude.ai, ChatGPT, Gemini and Claude Desktop - every user connects with
   their own backend login including multi factor authentication and may grant read access only. An api key for
   scripts and clients without a browser.
-- **Automated tests**: nearly 900 unit and functional tests run on every push with PHP 8.2 to 8.4 and with
+- **Automated tests**: nearly 900 unit and functional tests run on every push with PHP 8.2 to 8.5 and with
   TYPO3 13.4 and 14.3, covering the tools as administrator and as editor, permissions, denied tables,
-  authentication and OAuth.
+  authentication and OAuth. PHPStan, a check of the dependencies for known vulnerabilities and a code coverage
+  report run as well.
 
 ## What you can ask
 
@@ -255,8 +256,9 @@ ddev createdumpfile                         # update .ddev/data/db.sql.gz from c
 ddev createfilesarchive                     # update .ddev/data/fileadmin.tar.gz from current files
 ddev composer test:php:lint                 # lint all php files
 ddev composer test:php:cs                   # check the code style with PHP CS Fixer
+ddev composer test:php:stan                 # static analysis with PHPStan
 ddev composer test:unit                     # run the unit tests
-ddev composer test:functional               # run the functional tests (all four also run in GitHub Actions)
+ddev composer test:functional               # run the functional tests (all five also run in GitHub Actions)
 ```
 
 ## Changelog
