@@ -94,8 +94,6 @@ class InlineRelationService
      * Refuses a value for an inline field that is not a list of children this parent may hold. Without this a
      * client that writes the number of children silently attaches somebody else's records.
      *
-     * @param array{foreignTable: string, foreignField: string, foreignSortby: string, foreignTableField: string,
-     *     foreignMatchFields: array<string, string>} $relation
      * @throws Exception
      * @throws ToolExecutionException
      */

@@ -29,6 +29,9 @@
 		"friendsofphp/php-cs-fixer": "^3.84",
 		"georgringer/news": "^14.1",
 		"helhum/typo3-console": "*",
+		"phpstan/phpstan": "^2.1",
+		"phpstan/phpstan-phpunit": "^2.1",
+		"saschaegerer/phpstan-typo3": "^2.1 || ^3.1",
 		"typo3/cms-belog": "^13.4 || ^14.3",
 		"typo3/cms-beuser": "^13.4 || ^14.3",
 		"typo3/cms-extbase": "^13.4 || ^14.3",
@@ -76,6 +79,7 @@
 	"scripts": {
 		"test:php:cs": "php-cs-fixer fix --dry-run --config=.project/tests/.php-cs-fixer.php --diff",
 		"test:php:lint": "bash -c \"find *.php Classes Configuration Tests -name '*.php' -print0 | xargs -0 -n 1 -P 4 php -d error_reporting=E_ALL -d display_errors=1 -l && if find *.php Classes Configuration Tests -name '*.php' -print0 | xargs -0 -n 1 php -d error_reporting=E_ALL -l 2>&1 | grep -q 'Deprecated:'; then echo 'Deprecation notices found, failing the build'; exit 1; fi\"",
+		"test:php:stan": "phpstan analyse -c .project/tests/phpstan.neon --no-progress --memory-limit=1G",
 		"test:unit": "phpunit -c phpunit.xml.dist",
 		"test:functional": "phpunit -c phpunit.functional.xml.dist",
 		"test:functional:mysql": "typo3DatabaseDriver=mysqli typo3DatabaseHost=db typo3DatabaseUsername=root typo3DatabasePassword=root typo3DatabaseName=func phpunit -c phpunit.functional.xml.dist"

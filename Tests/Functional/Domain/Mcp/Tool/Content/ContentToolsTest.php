@@ -159,9 +159,6 @@ final class ContentToolsTest extends AbstractFunctionalTestCase
         self::assertContains('Latest', array_column($result['contentElements'] ?? $result, 'header'));
     }
 
-    /**
-     * @return list<int>
-     */
     #[Test]
     public function sortContentElementsPutsAColumnIntoTheGivenOrder(): void
     {

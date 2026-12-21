@@ -283,9 +283,6 @@ final class WorkspaceChangesToolTest extends AbstractFunctionalTestCase
         return reset($matches);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     #[Test]
     #[DataProvider('userDataProvider')]
     public function createPreviewLinkLeavesATraceWithoutTheKeyword(int $userUid): void

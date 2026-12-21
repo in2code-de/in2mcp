@@ -44,6 +44,29 @@ jobs:
         run: "composer update --no-progress"
       - name: "Run PHP CS Fixer"
         run: "composer test:php:cs"
+  phpstan:
+    name: "PHPStan (TYPO3 ${{ matrix.typo3-version }})"
+    runs-on: ubuntu-26.04
+    needs: php-lint
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+      - name: "Install PHP"
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          coverage: none
+          tools: composer:v2
+      - name: "Composer Update"
+        run: "composer update --no-progress --with 'typo3/cms-core:${{ matrix.typo3-version }}'"
+      - name: "Run PHPStan"
+        run: "composer test:php:stan"
+    strategy:
+      fail-fast: false
+      matrix:
+        typo3-version:
+          - ^13.4
+          - ^14.3
   unit-tests:
     name: "PHP Unit Tests (TYPO3 ${{ matrix.typo3-version }})"
     runs-on: ubuntu-26.04

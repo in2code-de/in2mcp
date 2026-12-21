@@ -62,7 +62,7 @@ class UrlResolutionService
             'redirect' => $this->findRedirect($request),
             'page' => null,
         ];
-        if ($site instanceof Site && $language !== null && $routeResult instanceof SiteRouteResult) {
+        if ($site instanceof Site && $language !== null) {
             $result['page'] = $this->resolvePage($site, $language, $request, $routeResult);
         }
 

@@ -255,7 +255,7 @@ class FieldItemService
 
     /**
      * @param array<array{value: int|string, label: string}> $items
-     * @param array $addItems "addItems." of the page TSconfig: value => label, plus "value." for icons and groups
+     * @param mixed $addItems "addItems." of the page TSconfig: value => label, plus "value." for icons and groups
      * @return array<array{value: int|string, label: string}>
      */
     private function addItems(array $items, mixed $addItems): array

@@ -60,7 +60,7 @@ class LinkTargetService
      */
     public function describeLink(string $typoLink): array
     {
-        $link = (string)($this->typoLinkCodecService->decode($typoLink)['url'] ?? '');
+        $link = $this->typoLinkCodecService->decode($typoLink)['url'];
         try {
             $linkDetails = $this->linkService->resolve($link);
         } catch (Throwable) {

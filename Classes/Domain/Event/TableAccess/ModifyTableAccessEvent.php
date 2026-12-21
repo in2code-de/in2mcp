@@ -24,7 +24,7 @@ final class ModifyTableAccessEvent
     }
 
     /**
-     * @param list<string> $deniedTables
+     * @param array<string> $deniedTables
      */
     public function setDeniedTables(array $deniedTables): void
     {

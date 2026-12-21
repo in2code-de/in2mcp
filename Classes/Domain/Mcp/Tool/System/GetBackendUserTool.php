@@ -51,7 +51,7 @@ class GetBackendUserTool extends AbstractTool
             'realName' => (string)($backendUser->user['realName'] ?? ''),
             'email' => (string)($backendUser->user['email'] ?? ''),
             'isAdmin' => $this->backendUserService->isAdmin(),
-            'workspace' => (int)($backendUser->workspace ?? 0),
+            'workspace' => (int)$backendUser->workspace,
             'allowedLanguages' => $this->backendUserService->getAllowedLanguageIds() ?? 'all',
             'pageMounts' => $this->getPageMounts(),
             'tablePermissions' => $this->getTablePermissions(),

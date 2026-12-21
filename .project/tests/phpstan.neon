@@ -1,0 +1,34 @@
+includes:
+  - ../../.Build/vendor/saschaegerer/phpstan-typo3/extension.neon
+  - ../../.Build/vendor/phpstan/phpstan-phpunit/extension.neon
+
+parameters:
+  level: 5
+  tmpDir: ../../.Build/.cache/phpstan
+  paths:
+    - ../../Classes
+    - ../../Configuration
+    - ../../Tests
+    - ../../ext_localconf.php
+  # Errors that only appear with one of the supported versions of mcp/sdk or TYPO3
+  reportUnmatchedIgnoredErrors: false
+  ignoreErrors:
+    -
+      message: '~(Mcp\\Server|Mcp\\Capability\\Formatter\\ToolResultFormatter|Mcp\\Exception\\\w+|Mcp\\Server\\Server|Mcp\\Server\\Capability\\Formatter\\ToolResultFormatter|Mcp\\Server\\Exception\\\w+|Mcp\\Schema\\Enum\\StructuredContent)\b~'
+      identifier: class.notFound
+    -
+      identifier: nullsafe.neverNull
+      path: ../../Tests/Unit/Domain/Mcp/Converter/McpToolSchemaConverterTest.php
+    -
+      identifier: staticMethod.alreadyNarrowedType
+      path: ../../Tests/*
+    # ResourceStorage::assureFileDeletePermissions() throws both, but deleteFile() does not document them
+    -
+      identifier: catch.neverThrown
+      path: ../../Classes/Domain/Mcp/Tool/File/DeleteFileTool.php
+    -
+      identifier: function.alreadyNarrowedType
+      path: ../../Classes/Domain/Service/DataHandlerService.php
+    -
+      identifier: arguments.count
+      path: ../../Tests/Unit/Fixtures/MemoryCache.php
