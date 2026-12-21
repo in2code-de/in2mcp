@@ -23,9 +23,10 @@ jobs:
           coverage: pcov
           tools: composer:v2
       - name: "Composer Update"
+        # phpcov has to match the phpunit version, so both are resolved together
         run: |
+          composer require --dev --no-update 'phpunit/phpcov:*'
           composer update --no-progress --with 'typo3/cms-core:^14.3'
-          composer require --dev --no-progress 'phpunit/phpcov:^10.0'
       - name: "Run unit tests with coverage"
         run: ".Build/bin/phpunit -c phpunit.xml.dist --coverage-php .Build/coverage/unit.cov"
       - name: "Run functional tests with coverage"
