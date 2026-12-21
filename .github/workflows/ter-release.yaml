@@ -63,3 +63,38 @@ jobs:
           tailor ter:publish "$VERSION"
           --artefact="$RUNNER_TEMP/in2mcp.zip"
           --comment="Release $VERSION - connects TYPO3 with AI models and agents (like Claude, Chat GPT or Cursor) via Model Context Protocol (MCP). Enables AI assistants to read and create content directly in your TYPO3 instance. See https://github.com/in2code-de/in2mcp for changelog and breaking changes."
+
+  github-release:
+    name: "GitHub release"
+    runs-on: ubuntu-26.04
+    needs: ter-release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+
+      # The notes are the entry of the version in the changelog of readme.md, "!!!" marks a breaking change
+      - name: "Read the changelog entry"
+        run: |
+          awk -F'|' -v version="$VERSION" '
+            { v = $2; gsub(/^ +| +$/, "", v) }
+            v == version || v == version " !!!" {
+              d = $5; gsub(/^ +| +$/, "", d)
+              print (v ~ /!!!/ ? "**Breaking change** - " : "") d
+              exit
+            }
+          ' readme.md > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+            echo "::error::readme.md has no changelog entry for $VERSION"
+            exit 1
+          fi
+          printf '\nAll versions: [changelog](%s#changelog)\n' \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" >> "$RUNNER_TEMP/notes.md"
+
+      - name: "Create the release"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
