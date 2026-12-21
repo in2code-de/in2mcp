@@ -5,6 +5,9 @@ on:
       - '**'
   pull_request:
   workflow_call:
+  # Finds new advisories and breaking releases of TYPO3 or mcp/sdk without a push
+  schedule:
+    - cron: '17 5 * * 1'
 
 jobs:
   php-lint:
@@ -61,6 +64,31 @@ jobs:
         run: "composer update --no-progress --with 'typo3/cms-core:${{ matrix.typo3-version }}'"
       - name: "Run PHPStan"
         run: "composer test:php:stan"
+    strategy:
+      fail-fast: false
+      matrix:
+        typo3-version:
+          - ^13.4
+          - ^14.3
+  composer-audit:
+    name: "Composer audit (TYPO3 ${{ matrix.typo3-version }})"
+    runs-on: ubuntu-26.04
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+      - name: "Install PHP"
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          coverage: none
+          tools: composer:v2
+      - name: "Validate composer.json"
+        run: "composer validate --no-check-lock"
+      - name: "Composer Update"
+        run: "composer update --no-progress --with 'typo3/cms-core:${{ matrix.typo3-version }}'"
+      # Fails on a known vulnerability, an abandoned package (doctrine/annotations of TYPO3 13) is only reported
+      - name: "Run composer audit"
+        run: "composer audit --abandoned=report"
     strategy:
       fail-fast: false
       matrix:
