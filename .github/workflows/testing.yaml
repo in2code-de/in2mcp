@@ -28,6 +28,7 @@ jobs:
           - 8.2
           - 8.3
           - 8.4
+          - 8.5
   php-cs-fixer:
     name: "PHP CS Fixer"
     runs-on: ubuntu-26.04
@@ -67,6 +68,7 @@ jobs:
           - 8.2
           - 8.3
           - 8.4
+          - 8.5
         typo3-version:
           - ^13.4
           - ^14.3
@@ -95,6 +97,7 @@ jobs:
           - 8.2
           - 8.3
           - 8.4
+          - 8.5
         typo3-version:
           - ^13.4
           - ^14.3
