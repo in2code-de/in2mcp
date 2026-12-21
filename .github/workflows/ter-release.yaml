@@ -21,7 +21,7 @@ jobs:
       VERSION: ${{ github.ref_name }}
     steps:
       - name: "Checkout"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: "Check tag"
         run: |
@@ -74,7 +74,7 @@ jobs:
       VERSION: ${{ github.ref_name }}
     steps:
       - name: "Checkout"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # The notes are the entry of the version in the changelog of readme.md, "!!!" marks a breaking change
       - name: "Read the changelog entry"
