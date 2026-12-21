@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  # There is no composer.lock: a pull request only comes when a new version is outside the constraints,
+  # "widen" keeps the old versions so TYPO3 13 and 14 stay installable
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    versioning-strategy: widen
+    groups:
+      development:
+        dependency-type: development
