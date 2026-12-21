@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: "Checkout"
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: "Install PHP"
         uses: shivammathur/setup-php@v2
         with:
@@ -49,7 +49,7 @@ jobs:
             echo 'Every class in detail: artifact "coverage-report" of this run.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: "Upload the report"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: |
