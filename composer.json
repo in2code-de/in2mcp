@@ -89,7 +89,7 @@
 			"cms-package-dir": "{$vendor-dir}/typo3/cms",
 			"web-dir": ".Build/public",
 			"extension-key": "in2mcp",
-			"version": "12.0.0",
+			"version": "12.1.0",
 			"Package": {
 				"providesPackages": {}
 			}
