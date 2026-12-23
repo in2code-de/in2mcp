@@ -62,7 +62,7 @@ jobs:
         run: >
           tailor ter:publish "$VERSION"
           --artefact="$RUNNER_TEMP/in2mcp.zip"
-          --comment="Release $VERSION - connects TYPO3 with AI models and agents (like Claude, Chat GPT or Cursor) via Model Context Protocol (MCP). Enables AI assistants to read and create content directly in your TYPO3 instance. See https://github.com/in2code-de/in2mcp for changelog and breaking changes."
+          --comment="Release $VERSION - MCP server with a focus on security: connects TYPO3 with AI models and agents (like Claude, Chat GPT or Cursor) via Model Context Protocol (MCP). Enables AI assistants to read and create content directly in your TYPO3 instance. See https://github.com/in2code-de/in2mcp for changelog and breaking changes."
 
   github-release:
     name: "GitHub release"
