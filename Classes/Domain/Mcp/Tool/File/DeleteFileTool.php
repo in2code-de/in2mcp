@@ -8,6 +8,7 @@ use Doctrine\DBAL\Exception;
 use In2code\In2mcp\Domain\Mcp\Tool\AbstractTool;
 use In2code\In2mcp\Domain\Repository\FileRepository;
 use In2code\In2mcp\Domain\Service\BackendUserService;
+use In2code\In2mcp\Domain\Service\FileAccessService;
 use In2code\In2mcp\Exception\ToolExecutionException;
 use In2code\In2mcp\Exception\UserNotFoundException;
 use Throwable;
@@ -15,7 +16,6 @@ use TYPO3\CMS\Core\Resource\Exception\IllegalFileExtensionException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFileAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\File;
-use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\SysLog\Action\File as SystemLogFileAction;
 use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 
@@ -27,7 +27,7 @@ class DeleteFileTool extends AbstractTool
 {
     public function __construct(
         private readonly FileRepository $fileRepository,
-        private readonly ResourceFactory $resourceFactory,
+        private readonly FileAccessService $fileAccessService,
         private readonly BackendUserService $backendUserService,
     ) {
     }
@@ -62,7 +62,7 @@ class DeleteFileTool extends AbstractTool
      */
     public function execute(array $arguments): array
     {
-        $file = $this->getFile($this->getIntArgument($arguments, 'fileUid'));
+        $file = $this->fileAccessService->getFile($this->getIntArgument($arguments, 'fileUid'));
         $this->assertFileIsUnused($file);
 
         $identifier = $file->getCombinedIdentifier();
@@ -85,37 +85,6 @@ class DeleteFileTool extends AbstractTool
                 'identifier' => $identifier,
             ],
         ];
-    }
-
-    /**
-     * A file outside the file mounts is reported as not found, so the answer does not tell that it exists.
-     *
-     * @throws Exception
-     * @throws ToolExecutionException
-     * @throws UserNotFoundException
-     */
-    private function getFile(int $fileUid): File
-    {
-        $fileMounts = $this->backendUserService->hasFullFileAccess()
-            ? null
-            : $this->backendUserService->getFileMounts();
-        $file = null;
-        if ($this->fileRepository->findFileByUid($fileUid, $fileMounts) !== null) {
-            try {
-                $file = $this->resourceFactory->getFileObject($fileUid);
-            } catch (Throwable) {
-                $file = null;
-            }
-        }
-
-        if (($file instanceof File) === false || $file->isDeleted()) {
-            throw new ToolExecutionException(
-                'There is no file with uid ' . $fileUid . ' that this backend user can access.'
-                . ' Call "search_files" to find the uid of a file.',
-                1756802200
-            );
-        }
-        return $file;
     }
 
     /**

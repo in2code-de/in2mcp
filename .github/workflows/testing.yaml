@@ -139,6 +139,9 @@ jobs:
           tools: composer:v2
       - name: "Composer Update"
         run: "composer update --no-progress --with 'typo3/cms-core:${{ matrix.typo3-version }}'"
+      - name: "Install GraphicsMagick"
+        # The test instance scales images with it
+        run: "sudo apt-get update && sudo apt-get install -y graphicsmagick"
       - name: "Run Functional Tests"
         run: "composer test:functional"
     strategy:

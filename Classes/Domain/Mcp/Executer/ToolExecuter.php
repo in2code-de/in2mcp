@@ -6,7 +6,9 @@ namespace In2code\In2mcp\Domain\Mcp\Executer;
 
 use In2code\In2mcp\Domain\Mcp\SdkCompatibility;
 use In2code\In2mcp\Domain\Mcp\Tool\ToolInterface;
+use In2code\In2mcp\Domain\Model\ImageResult;
 use In2code\In2mcp\Exception\ClientFacingException;
+use Mcp\Schema\Content\ImageContent;
 use Mcp\Schema\Enum\StructuredContent;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\ClientGateway;
@@ -42,9 +44,21 @@ class ToolExecuter implements ToolHandlerInterface
             );
         }
 
-        return new CallToolResult(
+        return $result instanceof ImageResult ? $this->getImageResult($result) : new CallToolResult(
             SdkCompatibility::getToolResultFormatter()->format($result),
             structuredContent: $this->getStructuredContent($result)
+        );
+    }
+
+    // Without structured content, because a client may use that instead of the content and would lose the image
+    protected function getImageResult(ImageResult $result): CallToolResult
+    {
+        return new CallToolResult(
+            [
+                ...SdkCompatibility::getToolResultFormatter()->format($result->description),
+                ImageContent::fromString($result->content, $result->mimeType),
+            ],
+            structuredContent: SdkCompatibility::getAbsentStructuredContent()
         );
     }
 

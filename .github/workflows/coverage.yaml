@@ -29,6 +29,9 @@ jobs:
           composer update --no-progress --with 'typo3/cms-core:^14.3'
       - name: "Run unit tests with coverage"
         run: ".Build/bin/phpunit -c phpunit.xml.dist --coverage-php .Build/coverage/unit.cov"
+      - name: "Install GraphicsMagick"
+        # The test instance scales images with it
+        run: "sudo apt-get update && sudo apt-get install -y graphicsmagick"
       - name: "Run functional tests with coverage"
         run: ".Build/bin/phpunit -c phpunit.functional.xml.dist --coverage-php .Build/coverage/functional.cov"
       # Both suites cover different code, only the merged report tells what no test reaches

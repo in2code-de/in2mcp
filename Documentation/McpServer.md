@@ -281,6 +281,7 @@ MCP_URL=https://your-domain.org/typo3/mcp Tests/Manual/mcpclient.sh <key> \
 | `find_records`      | Records of a table by page, by field values and by language                     |
 | `find_references`   | Records that point to a record - relations, file references, translations and links in texts - from the reference index |
 | `search_files`      | Files of the file abstraction layer by name, path or title, or by empty metadata |
+| `get_image`         | An image scaled down, with title, alternative text and description, see [Files](#files) |
 | `get_recently_changed_pages`   | Pages changed most recently (properties, translations or content), optionally below one page |
 | `get_recently_changed_content` | Content elements changed most recently with their page, optionally below one page            |
 | `get_backend_users`  | Administrators only (setting `mcpServerAllowAdministrators`): backend users with last login, active MFA providers and last change |
@@ -736,6 +737,14 @@ flag of the storage, the `fileDenyPattern` again and the file name sanitizing of
 the same name is never overwritten, the new one is renamed. The import is written to the file section of
 `sys_log`, next to the uploads of the backend, and a refused url is logged there as a security notice.
 
+`get_image` shows an image to the model, for example to write an alternative text. It accepts jpg, png, gif and
+webp; the content of the file decides, not its extension. The file has to lie inside the **file mounts** and the
+user needs the permission to read files. An image with more than 1024 pixels on its longer side or more than 1 MB is
+scaled down by the image processing of TYPO3, which keeps the result in the processing folder like a thumbnail of the
+backend - without GraphicsMagick or ImageMagick such an image is refused. The image is sent to the client and with it
+to the provider of the model, so keep photos that must not leave the installation outside of the file mounts of MCP
+users.
+
 `delete_file` deletes a file through `ResourceStorage::deleteFile()`, which checks what the backend checks: the
 file operation permissions of the user, the **file mounts** and the `fileDenyPattern`. A file outside the file
 mounts is reported as not found. If the storage has a recycler folder (`_recycler_`), the file is moved there
@@ -1166,6 +1175,8 @@ A refused read - a page outside of the mounts, a denied table - answers with the
 | `Repository\ReferenceRepository` | Reads `sys_refindex` for `find_references`, which filters by permissions     |
 | `Service\ContentSearchService` | Full text search over the readable tables and fields                             |
 | `Service\TextExcerptService`   | Cuts the text around a match out of a field                                     |
+| `Service\FileAccessService`    | Finds a file inside the file mounts of the user                                 |
+| `Service\ImagePreviewService`  | Scales an image down for the model                                              |
 | `Service\PagedScanService`     | Pages through rows that are filtered by permissions after reading them          |
 | `Service\FieldSelectionService`| Reduces a returned record to the requested fields                               |
 | `Service\SystemInformationService` | Application context, server url and sites for `get_backend_user`          |
@@ -1218,4 +1229,5 @@ Only the message of a `ClientFacingException` reaches the client, as `PromptGetE
 The `ToolExecuter` builds the result itself instead of letting the sdk do it, because the sdk would use any
 array as `structuredContent` - including a list, which the MCP specification does not allow and which makes
 clients fail schema validation. Therefore a list is wrapped into `{"result": [...]}`, a record is used as it is
-and a scalar gets no `structuredContent` at all.
+and a scalar gets no `structuredContent` at all. A tool that returns an `ImageResult` answers with the description as
+text and the image as image content, also without `structuredContent`.

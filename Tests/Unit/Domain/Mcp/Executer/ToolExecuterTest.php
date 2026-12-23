@@ -6,8 +6,10 @@ namespace In2code\In2mcp\Tests\Unit\Domain\Mcp\Executer;
 
 use In2code\In2mcp\Domain\Mcp\Executer\ToolExecuter;
 use In2code\In2mcp\Domain\Mcp\Tool\ToolInterface;
+use In2code\In2mcp\Domain\Model\ImageResult;
 use In2code\In2mcp\Exception\ToolExecutionException;
 use In2code\In2mcp\Tests\Unit\Fixtures\ArgumentTool;
+use Mcp\Schema\Content\ImageContent;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Server\ClientGateway;
 use Mcp\Server\Session\SessionInterface;
@@ -68,6 +70,22 @@ final class ToolExecuterTest extends UnitTestCase
         $result = (new ToolExecuter(new ArgumentTool([], []), new NullLogger()))->execute([], $this->gateway);
 
         self::assertSame(['result' => []], $result->structuredContent);
+    }
+
+    #[Test]
+    public function executeReturnsAnImageNextToItsDescription(): void
+    {
+        $image = new ImageResult('binary', 'image/png', ['uid' => 1]);
+
+        $result = (new ToolExecuter(new ArgumentTool([], $image), new NullLogger()))->execute([], $this->gateway);
+
+        self::assertFalse($result->isError);
+        self::assertArrayNotHasKey('structuredContent', $result->jsonSerialize());
+        self::assertInstanceOf(TextContent::class, $result->content[0]);
+        self::assertSame(['uid' => 1], json_decode((string)$result->content[0]->text, true));
+        self::assertInstanceOf(ImageContent::class, $result->content[1]);
+        self::assertSame(base64_encode('binary'), $result->content[1]->data);
+        self::assertSame('image/png', $result->content[1]->mimeType);
     }
 
     public static function scalarResultDataProvider(): array
