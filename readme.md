@@ -41,7 +41,7 @@ exposes `tools`, `resources` and `prompts`, the LLM decides when to call them.
   administrators, further tables (for example with personal data) can be denied by configuration, client addresses
   can be restricted and failing authentications are rate limited. Every risky feature is off by default.
   See [Permissions](#permissions).
-- **Large range of functions**: nearly 40 tools to read and change pages, content elements, records of any
+- **Large range of functions**: more than 40 tools to read and change pages, content elements, records of any
   table, translations, files and file references, to resolve urls, find references, sort content and clear caches -
   see [Tools](#tools).
 - **With or without workspaces**: without EXT:workspaces every change goes live directly. With workspaces a client
@@ -50,7 +50,7 @@ exposes `tools`, `resources` and `prompts`, the LLM decides when to call them.
 - **OAuth or api key**: OAuth with PKCE for claude.ai, ChatGPT, Gemini and Claude Desktop - every user connects with
   their own backend login including multi factor authentication and may grant read access only. An api key for
   scripts and clients without a browser.
-- **Automated tests**: nearly 900 unit and functional tests run on every push with PHP 8.2 to 8.5 and with
+- **Automated tests**: more than 950 unit and functional tests run on every push with PHP 8.2 to 8.5 and with
   TYPO3 13.4 and 14.3, covering the tools as administrator and as editor, permissions, denied tables,
   authentication and OAuth. PHPStan, a check of the dependencies for known vulnerabilities and a code coverage
   report run as well.
