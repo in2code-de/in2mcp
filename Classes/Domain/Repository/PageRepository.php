@@ -6,6 +6,7 @@ namespace In2code\In2mcp\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
 use In2code\In2mcp\Domain\Model\PageTreeBudget;
+use In2code\In2mcp\Domain\Model\RecordScope;
 use In2code\In2mcp\Domain\Service\BackendUserService;
 use In2code\In2mcp\Domain\Service\RecordPreparationService;
 use In2code\In2mcp\Domain\Service\TcaService;
@@ -41,6 +42,7 @@ readonly class PageRepository
         private TcaService $tcaService,
         private WorkspaceService $workspaceService,
         private RecordPreparationService $recordPreparationService,
+        private RecordScopeRestriction $recordScopeRestriction,
     ) {
     }
 
@@ -211,10 +213,13 @@ readonly class PageRepository
     }
 
     /**
+     * Rows as they are stored, for prepareSearchedRow()
+     *
+     * @return list<array<string, mixed>>
      * @throws Exception
      * @throws UserNotFoundException
      */
-    public function search(string $searchTerm, int $limit): array
+    public function search(string $searchTerm, RecordScope $scope, int $limit, int $offset = 0): array
     {
         $queryBuilder = $this->getQueryBuilder();
         $searchParameter = $queryBuilder->createNamedParameter(
@@ -222,7 +227,8 @@ readonly class PageRepository
         );
 
         $this->restrictToReadableLanguages($queryBuilder);
-        $pages = $queryBuilder
+        $this->recordScopeRestriction->apply($queryBuilder, self::TABLE_NAME, $scope);
+        return $queryBuilder
             ->select(...$this->getTreeFields())
             ->from(self::TABLE_NAME)
             ->andWhere(
@@ -239,14 +245,24 @@ readonly class PageRepository
                 $queryBuilder->expr()->and($this->backendUserService->getPagePermissionClause())
             )
             ->orderBy('title')
+            ->addOrderBy('uid')
             ->setMaxResults($limit)
+            ->setFirstResult($offset)
             ->executeQuery()
             ->fetchAllAssociative();
+    }
 
-        return array_values(array_filter(
-            $this->workspaceService->overlayRecords(self::TABLE_NAME, $pages),
-            fn (array $page): bool => $this->backendUserService->isInWebMount((int)$page['uid'])
-        ));
+    /**
+     * The page as it looks in the workspace, null when it is deleted there or outside of the page mounts
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>|null
+     * @throws UserNotFoundException
+     */
+    public function prepareSearchedRow(array $row): ?array
+    {
+        $page = $this->workspaceService->overlayRecord(self::TABLE_NAME, $row);
+        return $page !== null && $this->backendUserService->isInWebMount((int)$page['uid']) ? $page : null;
     }
 
     /**

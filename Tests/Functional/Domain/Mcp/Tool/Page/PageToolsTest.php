@@ -7,9 +7,26 @@ namespace In2code\In2mcp\Tests\Functional\Domain\Mcp\Tool\Page;
 use In2code\In2mcp\Exception\ClientFacingException;
 use In2code\In2mcp\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 
 final class PageToolsTest extends AbstractFunctionalTestCase
 {
+    #[Test]
+    public function searchPagesIsNotShortenedByPagesOutsideOfTheMount(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->insert('pages', [
+            'uid' => 7,
+            'pid' => 4,
+            'title' => 'A contact outside of the mount',
+            'perms_everybody' => 31,
+        ]);
+        $this->loginAs(self::EDITOR);
+
+        $pages = $this->callTool('search_pages', ['searchTerm' => 'contact', 'limit' => 1]);
+
+        self::assertSame(['Contact'], array_column($pages, 'title'));
+    }
+
     #[Test]
     public function pageTreeOfAnEditorHoldsOnlyReadablePagesOfTheMount(): void
     {

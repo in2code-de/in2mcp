@@ -24,6 +24,18 @@ final class WorkspaceToolsTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function searchPagesIsNotShortenedByAPageThatIsDeletedInTheWorkspace(): void
+    {
+        $this->loginAs(self::ADMIN);
+        $this->callTool('switch_workspace', ['workspaceId' => self::DRAFT_WORKSPACE]);
+        $this->callTool('delete_record', ['table' => 'pages', 'uid' => 2]);
+
+        $pages = $this->callTool('search_pages', ['searchTerm' => 'o', 'limit' => 1]);
+
+        self::assertSame(['Contact'], array_column($pages, 'title'));
+    }
+
+    #[Test]
     public function findRecordsContinuesBehindARecordThatIsDeletedInTheWorkspace(): void
     {
         $this->loginAs(self::EDITOR);
