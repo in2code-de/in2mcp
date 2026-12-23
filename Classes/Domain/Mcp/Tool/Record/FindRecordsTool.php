@@ -135,9 +135,7 @@ class FindRecordsTool extends AbstractTool
         $offset = max(0, $this->getIntArgument($arguments, 'offset'));
         $result = $this->pagedScanService->collect(
             $findBatch,
-            fn (array $record): ?array => $this->recordAccessService->isRecordReadable($table, $record)
-                ? $this->fieldSelectionService->selectFields($record, $returnFields)
-                : null,
+            fn (array $row): ?array => $this->getReadableRecord($table, $row, $returnFields),
             $limit,
             $offset
         );
@@ -149,5 +147,20 @@ class FindRecordsTool extends AbstractTool
             'nextOffset' => $result['nextOffset'],
             'records' => $result['items'],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param list<string> $returnFields
+     * @return array<string, mixed>|null
+     * @throws Exception
+     * @throws UserNotFoundException
+     */
+    private function getReadableRecord(string $table, array $row, array $returnFields): ?array
+    {
+        $record = $this->recordRepository->prepareRow($table, $row);
+        return $record !== null && $this->recordAccessService->isRecordReadable($table, $record)
+            ? $this->fieldSelectionService->selectFields($record, $returnFields)
+            : null;
     }
 }

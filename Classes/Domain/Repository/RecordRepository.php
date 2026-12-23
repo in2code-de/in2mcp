@@ -86,7 +86,7 @@ readonly class RecordRepository
     }
 
     /**
-     * Records of a table, optionally restricted to a page and to field values.
+     * Rows of a table as they are stored, for prepareRow() - optionally restricted to a page and to field values.
      *
      * A pid of null searches the whole installation, which is what a client needs to find a record whose page
      * it does not know - looking for it by trying one page after the other is not a search.
@@ -130,12 +130,20 @@ readonly class RecordRepository
             $queryBuilder->addOrderBy($orderingField);
         }
 
-        $records = $queryBuilder->executeQuery()->fetchAllAssociative();
+        return $queryBuilder->executeQuery()->fetchAllAssociative();
+    }
 
-        return array_map(
-            fn (array $record): array => $this->recordPreparationService->prepare($table, $record),
-            $this->workspaceService->overlayRecords($table, $records)
-        );
+    /**
+     * Turns a row of find() into the record as it looks in the workspace, null when it is deleted there
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>|null
+     * @throws Exception
+     */
+    public function prepareRow(string $table, array $row): ?array
+    {
+        $record = $this->workspaceService->overlayRecord($table, $row);
+        return $record === null ? null : $this->recordPreparationService->prepare($table, $record);
     }
 
     /**

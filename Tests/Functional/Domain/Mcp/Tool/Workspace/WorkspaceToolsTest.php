@@ -24,6 +24,18 @@ final class WorkspaceToolsTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function findRecordsContinuesBehindARecordThatIsDeletedInTheWorkspace(): void
+    {
+        $this->loginAs(self::EDITOR);
+        $this->callTool('switch_workspace', ['workspaceId' => self::DRAFT_WORKSPACE]);
+        $this->callTool('delete_record', ['table' => 'tt_content', 'uid' => 1]);
+
+        $result = $this->callTool('find_records', ['table' => 'tt_content', 'limit' => 1]);
+
+        self::assertSame([2], array_map('intval', array_column($result['records'], 'uid')));
+    }
+
+    #[Test]
     public function getWorkspacesListsLiveAndTheWorkspacesOfAMember(): void
     {
         $this->loginAs(self::EDITOR);
