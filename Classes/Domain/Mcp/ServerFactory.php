@@ -30,7 +30,7 @@ class ServerFactory
 {
     protected const SERVER_NAME = 'TYPO3 in2mcp';
     protected const EXTENSION_KEY = 'in2mcp';
-    protected const SESSION_DIRECTORY = 'in2mcp/mcp';
+    public const SESSION_DIRECTORY = 'in2mcp/mcp';
     protected const SESSION_TIME_TO_LIVE = 3600;
     protected const JSON = 'application/json';
     protected const INSTRUCTIONS = 'This server gives access to the content of a TYPO3 installation. Use the'

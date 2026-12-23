@@ -90,6 +90,8 @@ claude mcp add --transport http in2mcp https://your-domain.org/typo3/mcp
 # 3b. or an api key, for scripts and clients without a browser - switch on the setting "apiKeyAuthentication" first
 vendor/bin/typo3 in2mcp:apikey <uid|username>
 claude mcp add --transport http in2mcp https://your-domain.org/typo3/mcp --header "Api-Key: <key>"
+# 4. check the setup when a client does not connect
+vendor/bin/typo3 in2mcp:doctor --url=https://your-domain.org
 ```
 
 For claude.ai, ChatGPT and Gemini Enterprise use OAuth: add a custom connector with the URL, every user connects

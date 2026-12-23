@@ -264,6 +264,26 @@ MCP_URL=https://your-domain.org/typo3/mcp Tests/Manual/mcpclient.sh <key> \
 
 ---
 
+### 6. Check the setup
+
+`in2mcp:doctor` checks what usually keeps a client from connecting and names the setting to change:
+
+```bash
+vendor/bin/typo3 in2mcp:doctor                                  # settings only
+vendor/bin/typo3 in2mcp:doctor --url=https://your-domain.org    # requests the endpoint as well
+```
+
+It looks at the server switch, the path, OAuth and api keys, the backend groups and administrators that may use MCP,
+the client addresses together with `[BE][IPmaskList]`, `[BE][adminOnly]` and the directory of the sessions. With
+`--url` it also requests the endpoint without a credential and, while `oauth` is on, both metadata documents. That
+finds a `/.well-known/` path the web server keeps for itself and a wrong host or scheme behind a proxy. These requests
+come from the server itself, so a refused address is only a warning.
+
+The exit code is 1 when there is an error, warnings alone keep it 0. The command runs as the user of the command line,
+so whether the web server can write into the session directory is not proven by it.
+
+---
+
 ## Tools
 
 ### Reading
@@ -1178,6 +1198,8 @@ A refused read - a page outside of the mounts, a denied table - answers with the
 | `Service\TextExcerptService`   | Cuts the text around a match out of a field                                     |
 | `Service\FileAccessService`    | Finds a file inside the file mounts of the user                                 |
 | `Service\ImagePreviewService`  | Scales an image down for the model                                              |
+| `Mcp\Check\CheckRegistry`    | Collects everything tagged `in2mcp.check` for `in2mcp:doctor`                   |
+| `Service\EndpointCheckService` | Requests the endpoint and the OAuth metadata for `in2mcp:doctor --url`          |
 | `Service\RecordScopeService`   | Pages and languages of the user as restriction of a query                       |
 | `Service\PagedScanService`     | Pages through rows that are filtered by permissions after reading them          |
 | `Service\FieldSelectionService`| Reduces a returned record to the requested fields                               |

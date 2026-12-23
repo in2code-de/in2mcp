@@ -11,6 +11,8 @@ services:
       tags: ['in2mcp.prompt']
     In2code\In2mcp\Domain\Mcp\Resource\ResourceInterface:
       tags: ['in2mcp.resource']
+    In2code\In2mcp\Domain\Mcp\Check\CheckInterface:
+      tags: ['in2mcp.check']
 
   In2code\In2mcp\:
     resource: '../Classes/*'
@@ -27,6 +29,10 @@ services:
   In2code\In2mcp\Domain\Mcp\Resource\ResourceRegistry:
     arguments:
       $resources: !tagged_iterator in2mcp.resource
+
+  In2code\In2mcp\Domain\Mcp\Check\CheckRegistry:
+    arguments:
+      $checks: !tagged_iterator in2mcp.check
 
   In2code\In2mcp\Domain\Repository\BackendUserRepository:
     arguments:

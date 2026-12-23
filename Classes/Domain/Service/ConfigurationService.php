@@ -111,26 +111,38 @@ readonly class ConfigurationService
      */
     public function getMcpServerPathSegment(): string
     {
-        $path = trim((string)$this->get('mcpServerPath'));
-        $path = trim($path, '/');
+        $path = $this->getNormalizedMcpServerPath();
+        return $this->isPath($path) ? $path : self::DEFAULT_MCP_SERVER_PATH;
+    }
+
+    public function getConfiguredMcpServerPath(): string
+    {
+        return trim((string)$this->get('mcpServerPath'));
+    }
+
+    // An empty value is the documented way to use the default
+    public function isMcpServerPathValid(): bool
+    {
+        $path = $this->getNormalizedMcpServerPath();
+        return $path === '' || $this->isPath($path);
+    }
+
+    private function getNormalizedMcpServerPath(): string
+    {
+        $path = trim($this->getConfiguredMcpServerPath(), '/');
 
         // A pasted full path like "/typo3/mcp" is meant as "mcp" and is accepted as such
         $entryPoint = trim($this->getBackendEntryPoint(), '/');
         if ($entryPoint !== '' && str_starts_with($path, $entryPoint . '/')) {
             $path = substr($path, strlen($entryPoint) + 1);
         }
-
-        if ($path === '' || preg_match(self::ALLOWED_PATH_PATTERN, $path) !== 1) {
-            return self::DEFAULT_MCP_SERVER_PATH;
-        }
-
-        foreach (explode('/', $path) as $segment) {
-            if (in_array($segment, self::REFUSED_PATH_SEGMENTS, true)) {
-                return self::DEFAULT_MCP_SERVER_PATH;
-            }
-        }
-
         return $path;
+    }
+
+    private function isPath(string $path): bool
+    {
+        return preg_match(self::ALLOWED_PATH_PATTERN, $path) === 1
+            && array_intersect(explode('/', $path), self::REFUSED_PATH_SEGMENTS) === [];
     }
 
     /**
