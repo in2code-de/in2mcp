@@ -51,7 +51,7 @@ return [
             'fileImportMaximumSize' => '10485760',
             'fileUpload' => '0',
             'mcpServer' => '1',
-            'mcpServerAllowAdministrators' => '0',
+            'mcpServerAllowAdministrators' => '1',
             'mcpServerAllowedIps' => '*',
             'mcpServerPath' => 'mcp',
             'oauth' => '1',
