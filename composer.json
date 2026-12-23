@@ -1,6 +1,6 @@
 {
 	"name": "in2code/in2mcp",
-	"description": "Model Context Protocol (MCP) server for TYPO3 - connect Claude, Gemini and other MCP clients to your TYPO3 installation",
+	"description": "Model Context Protocol (MCP) server with a focus for security for TYPO3. Connect Claude, Gemini and other MCP clients to your TYPO3 installation.",
 	"keywords": [
 		"typo3",
 		"mcp",
