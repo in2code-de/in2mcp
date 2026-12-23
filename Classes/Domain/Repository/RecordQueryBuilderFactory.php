@@ -22,13 +22,14 @@ readonly class RecordQueryBuilderFactory
     ) {
     }
 
-    public function create(string $table): QueryBuilder
+    // With versions, a changed record of the workspace is found as live record and as version
+    public function create(string $table, bool $withVersions = false): QueryBuilder
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
         $queryBuilder->getRestrictions()
             ->removeAll()
             ->add(new DeletedRestriction())
-            ->add(new WorkspaceRestriction($this->workspaceService->getWorkspaceId()));
+            ->add(new WorkspaceRestriction($this->workspaceService->getWorkspaceId(), $withVersions));
         return $queryBuilder;
     }
 }

@@ -29,6 +29,23 @@ final class PagedScanServiceTest extends UnitTestCase
     }
 
     #[Test]
+    public function collectContinuesInsideOfABatchThatIsLargerThanTheLimit(): void
+    {
+        $rows = array_map(static fn (int $uid): array => ['uid' => $uid], range(1, 4));
+        $findBatch = static fn (int $offset): array => array_slice($rows, $offset, 10);
+        $keepEvery = static fn (array $row): array => $row;
+        $subject = new PagedScanService();
+
+        $first = $subject->collect($findBatch, $keepEvery, 3, 0, 10);
+        $second = $subject->collect($findBatch, $keepEvery, 3, $first['nextOffset'], 10);
+
+        self::assertSame([1, 2, 3], array_column($first['items'], 'uid'));
+        self::assertSame(3, $first['nextOffset']);
+        self::assertSame([4], array_column($second['items'], 'uid'));
+        self::assertNull($second['nextOffset']);
+    }
+
+    #[Test]
     public function collectEndsWithoutNextOffsetWhenTheRowsRunOut(): void
     {
         $subject = new PagedScanService();

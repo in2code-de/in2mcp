@@ -28,7 +28,7 @@ final class McpServerTest extends AbstractMiddlewareTestCase
     private const META_CLIENT_CAPABILITIES = 'io.modelcontextprotocol/clientCapabilities';
     private const META_CLIENT_INFO = 'io.modelcontextprotocol/clientInfo';
     private const SESSION_HEADER = 'Mcp-Session-Id';
-    private const REGISTERED_TOOLS = 39;
+    private const REGISTERED_TOOLS = 40;
     private const RATE_LIMITED_ADDRESS = '203.0.113.20';
     private const FAILED_AUTHENTICATIONS_LIMIT = 3;
     private const RATE_LIMITER_CACHE = 'ratelimiter';

@@ -137,6 +137,20 @@ class TableAccessService
     }
 
     /**
+     * @return list<string>
+     * @throws UserNotFoundException
+     */
+    public function getReadableTables(): array
+    {
+        $tables = array_values(array_filter(
+            $this->tcaSchemaFactory->all()->getNames(),
+            fn (string $table): bool => $this->isReadable($table)
+        ));
+        sort($tables);
+        return $tables;
+    }
+
+    /**
      * Every table this client may write, so it can find out what is possible instead of trying table names
      *
      * @return string[]

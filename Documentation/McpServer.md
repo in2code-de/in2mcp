@@ -274,6 +274,7 @@ MCP_URL=https://your-domain.org/typo3/mcp Tests/Manual/mcpclient.sh <key> \
 | `get_page_tree`     | The page tree as a nested structure, rooted at the page mounts of the user, at most 500 pages and depth 10 (`truncated` tells when it was cut) |
 | `get_page`          | One page with all fields plus its content elements grouped by column position; in a language also the page translation and the translation mode (`connected`, `free`, `mixed`, `empty`); a hint for a deleted page |
 | `search_pages`      | Pages by title, navigation title, subtitle or slug                              |
+| `search_content`    | Full text search over every table and field the user may read, see [Full text search](#full-text-search) |
 | `resolve_url`       | Site, language, redirect and page of a frontend url, and why it ends in a 404   |
 | `get_schema`        | Page types, content element types of a page, writable tables, fields and values |
 | `get_record`        | One record of any table                                                         |
@@ -369,6 +370,26 @@ A page outside the page mounts, without read permission or in a language the use
 null there are more records - the same call with `"offset": <nextOffset>` continues after the last record that was
 looked at. The offset counts the records in the database, those the user may not see included, so a page can hold
 fewer records than the limit and the last page can be empty.
+
+### Full text search
+
+`search_content` searches the tables and fields the search of the TYPO3 backend looks at: every table of
+`tables_select` that is not hidden in the backend, and its searchable text fields. Two things are stricter: denied
+tables are left out, and an exclude field the user may not read is not searched, so a match never tells what is in
+it. Page mounts, page permissions and languages apply to every match.
+
+A record matches when it contains **every** word of `searchTerm`, in any field and any order. `tables`, `pageUid`
+(with the pages below it) and `languageId` narrow the search. `searchedTables` names what was searched, and every
+match comes with an excerpt per field instead of the whole record:
+
+```json
+{"searchTerm": "opening hours", "tables": ["pages", "tt_content"], "pageUid": 12}
+```
+
+`limit` applies per table. While `nextOffset` of a table is not null, call the tool again with only this table in
+`tables` and that value as `offset`. In a workspace the drafts are searched, not the live texts they replace. The
+newest records come first, there is no ranking. On a large installation `tables` makes the search faster, because
+every table is read completely.
 
 ### References
 
@@ -925,7 +946,7 @@ initialized like in a regular backend request, and every read and write runs thr
   EXT:workspaces that is always live. Every read returns live records and the records of that workspace, never
   the drafts of another workspace. Inside a workspace a record is returned as it looks there, under the uid of
   its live record like in the backend, and a record deleted in the workspace is left out. Two limits remain:
-  filters and searches compare the live values, and a record moved inside the workspace is still listed on its
+  filters and `search_pages` compare the live values (`search_content` compares the drafts), and a record moved inside the workspace is still listed on its
   live page. `get_workspaces` lists the workspaces the user may enter, and `switch_workspace` changes the
   workspace exactly like the selector of the backend: the choice is stored at the backend user, so the backend
   follows after its next reload. Without EXT:workspaces everything is live: `get_workspaces` lists live alone
@@ -1127,6 +1148,7 @@ A refused read - a page outside of the mounts, a denied table - answers with the
 | `Service\CopyAccessService`    | Refuses a page copy that would take records of denied tables along              |
 | `Service\WorkspaceReviewService` | Finds the versions of workspace changes and the stage before or after theirs |
 | `Service\RecordRestorationService` | Finds what was deleted together with a page and restores it in one run     |
+| `Repository\RecordSearchRepository` | Finds the rows that contain every word of a search                         |
 | `Repository\RecordRepository`  | Reads records of any table                                                      |
 | `Repository\FileRepository`    | Reads files and the references that point at them                               |
 | `Repository\RecordQueryBuilderFactory` | Query builder for records: no deleted ones, no drafts of other workspaces |
@@ -1142,6 +1164,8 @@ A refused read - a page outside of the mounts, a denied table - answers with the
 | `Service\ManyToManyRelationService` | Replaces the relation counter of an MM field with the related uids         |
 | `Service\RecordPreparationService` | Cleans up a record and resolves its inline and MM fields for every read    |
 | `Repository\ReferenceRepository` | Reads `sys_refindex` for `find_references`, which filters by permissions     |
+| `Service\ContentSearchService` | Full text search over the readable tables and fields                             |
+| `Service\TextExcerptService`   | Cuts the text around a match out of a field                                     |
 | `Service\PagedScanService`     | Pages through rows that are filtered by permissions after reading them          |
 | `Service\FieldSelectionService`| Reduces a returned record to the requested fields                               |
 | `Service\SystemInformationService` | Application context, server url and sites for `get_backend_user`          |

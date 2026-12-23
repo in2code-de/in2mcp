@@ -14,17 +14,23 @@ class PagedScanService
     private const MAXIMUM_SCANNED_ROWS = 5000;
 
     /**
-     * @param callable(int $offset): array<int, array<string, mixed>> $findBatch Reads up to $limit rows
+     * @param callable(int $offset): array<int, array<string, mixed>> $findBatch Reads up to $batchSize rows
      * @param callable(array<string, mixed> $row): (array<string, mixed>|null) $convert Null drops the row
      * @return array{items: list<array<string, mixed>>, nextOffset: ?int}
      */
-    public function collect(callable $findBatch, callable $convert, int $limit, int $offset): array
-    {
+    public function collect(
+        callable $findBatch,
+        callable $convert,
+        int $limit,
+        int $offset,
+        ?int $batchSize = null
+    ): array {
+        $batchSize ??= $limit;
         $items = [];
         $scanLimit = $offset + self::MAXIMUM_SCANNED_ROWS;
         do {
             $batch = $findBatch($offset);
-            $isLastBatch = count($batch) < $limit;
+            $isLastBatch = count($batch) < $batchSize;
             foreach ($batch as $row) {
                 if (count($items) === $limit) {
                     $isLastBatch = false;

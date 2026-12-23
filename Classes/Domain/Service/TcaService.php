@@ -10,16 +10,21 @@ use In2code\In2mcp\Exception\UserNotFoundException;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
+use TYPO3\CMS\Core\Schema\Field\EmailFieldType;
 use TYPO3\CMS\Core\Schema\Field\FieldTranslationBehaviour;
 use TYPO3\CMS\Core\Schema\Field\FieldTypeInterface;
 use TYPO3\CMS\Core\Schema\Field\FileFieldType;
 use TYPO3\CMS\Core\Schema\Field\FlexFormFieldType;
 use TYPO3\CMS\Core\Schema\Field\InlineFieldType;
+use TYPO3\CMS\Core\Schema\Field\InputFieldType;
 use TYPO3\CMS\Core\Schema\Field\LinkFieldType;
 use TYPO3\CMS\Core\Schema\Field\PasswordFieldType;
 use TYPO3\CMS\Core\Schema\Field\RelationalFieldTypeInterface;
+use TYPO3\CMS\Core\Schema\Field\SlugFieldType;
 use TYPO3\CMS\Core\Schema\Field\StaticSelectFieldType;
+use TYPO3\CMS\Core\Schema\Field\TextFieldType;
 use TYPO3\CMS\Core\Schema\RelationshipType;
+use TYPO3\CMS\Core\Schema\SearchableSchemaFieldsCollector;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 
@@ -56,12 +61,23 @@ class TcaService
         'SYS_LASTCHANGED',
     ];
 
+    // Everything else that is searchable holds numbers, dates or identifiers and no text
+    private const TEXT_FIELD_TYPES = [
+        InputFieldType::class,
+        TextFieldType::class,
+        EmailFieldType::class,
+        LinkFieldType::class,
+        SlugFieldType::class,
+        FlexFormFieldType::class,
+    ];
+
     private ?LanguageService $languageService = null;
 
     public function __construct(
         private readonly TcaSchemaFactory $tcaSchemaFactory,
         private readonly LanguageServiceFactory $languageServiceFactory,
-        private readonly BackendUserService $backendUserService
+        private readonly BackendUserService $backendUserService,
+        private readonly SearchableSchemaFieldsCollector $searchableSchemaFieldsCollector
     ) {
     }
 
@@ -181,6 +197,52 @@ class TcaService
                 $fieldNames,
                 fn (string $fieldName): bool => $this->isFieldReadable($table, $fieldName)
             ));
+    }
+
+    /**
+     * Text fields the search of the backend looks at, reduced to those the backend user may read
+     *
+     * @return list<string>
+     * @throws UserNotFoundException
+     */
+    public function getSearchableFields(string $table): array
+    {
+        $fieldNames = [];
+        foreach ($this->searchableSchemaFieldsCollector->getFields($table) as $field) {
+            $isTextField = in_array($field::class, self::TEXT_FIELD_TYPES, true);
+            if ($isTextField && in_array($field->getName(), self::IRRELEVANT_FIELDS, true) === false) {
+                $fieldNames[] = $field->getName();
+            }
+        }
+        return $this->filterReadableFields($table, $fieldNames);
+    }
+
+    /**
+     * Empty when every record type has the field, and when none has it
+     *
+     * @return list<string>
+     */
+    public function getRecordTypesWithoutField(string $table, string $fieldName): array
+    {
+        $recordTypes = [];
+        $typesWithoutField = [];
+        foreach ($this->getSchema($table)?->getSubSchemata() ?? [] as $recordType => $subSchema) {
+            $recordTypes[] = (string)$recordType;
+            if ($subSchema->hasField($fieldName) === false) {
+                $typesWithoutField[] = (string)$recordType;
+            }
+        }
+        return count($typesWithoutField) === count($recordTypes) ? [] : $typesWithoutField;
+    }
+
+    public function isHiddenInBackend(string $table): bool
+    {
+        return $this->getSchema($table)?->hasCapability(TcaSchemaCapability::HideInUi) === true;
+    }
+
+    public function isWorkspaceAware(string $table): bool
+    {
+        return $this->getSchema($table)?->isWorkspaceAware() === true;
     }
 
     /**

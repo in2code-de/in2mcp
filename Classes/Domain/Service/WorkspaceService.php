@@ -24,6 +24,7 @@ readonly class WorkspaceService
 
     private const WORKSPACE_ASPECT = 'workspace';
     private const VERSION_STATE_FIELD = 't3ver_state';
+    private const LIVE_UID_FIELD = 't3ver_oid';
     private const WORKSPACES_PACKAGE = 'workspaces';
     private const LIVE_WORKSPACE_TITLE = 'Live';
     private const LIVE_ONLY_DESCRIPTION = 'EXT:workspaces is not installed, every change is made in live';
@@ -64,6 +65,23 @@ readonly class WorkspaceService
                 === VersionState::DELETE_PLACEHOLDER;
 
         return $isDeleted ? null : array_intersect_key($overlay, $record);
+    }
+
+    /**
+     * A search with versions finds a changed record twice. Only the version counts, under the uid of its live record -
+     * the live record would match with a text that is gone in the workspace.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>|null
+     */
+    public function getRecordOfSearchedRow(string $table, array $row): ?array
+    {
+        $liveUid = (int)($row[self::LIVE_UID_FIELD] ?? 0);
+        $isReplacedByVersion = $liveUid === 0 && $this->getVersionUid($table, (int)$row['uid']) !== (int)$row['uid'];
+        if ($liveUid > 0) {
+            $row['uid'] = $liveUid;
+        }
+        return $isReplacedByVersion ? null : $row;
     }
 
     /**
