@@ -296,6 +296,28 @@ readonly class PageRepository
      */
     public function findSubtreeUids(int $rootUid): array
     {
+        return $this->collectSubtreeUids($rootUid);
+    }
+
+    /**
+     * Leaves out a page the user may not read together with everything below it, like isInWebMount() of the core. The
+     * root page itself is not checked.
+     *
+     * @return list<int>
+     * @throws Exception
+     * @throws UserNotFoundException
+     */
+    public function findReadableSubtreeUids(int $rootUid): array
+    {
+        return $this->collectSubtreeUids($rootUid, $this->backendUserService->getPagePermissionClause());
+    }
+
+    /**
+     * @return list<int>
+     * @throws Exception
+     */
+    private function collectSubtreeUids(int $rootUid, string $permissionClause = '1=1'): array
+    {
         $subtreeUids = [$rootUid];
         $parentUids = [$rootUid];
         while ($parentUids !== []) {
@@ -311,7 +333,8 @@ readonly class PageRepository
                     $queryBuilder->expr()->eq(
                         'sys_language_uid',
                         $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)
-                    )
+                    ),
+                    $queryBuilder->expr()->and($permissionClause)
                 )
                 ->executeQuery()
                 ->fetchFirstColumn();

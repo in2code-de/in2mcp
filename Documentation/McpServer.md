@@ -377,7 +377,8 @@ fewer records than the limit and the last page can be empty.
 `search_content` searches the tables and fields the search of the TYPO3 backend looks at: every table of
 `tables_select` that is not hidden in the backend, and its searchable text fields. Two things are stricter: denied
 tables are left out, and an exclude field the user may not read is not searched, so a match never tells what is in
-it. Page mounts, page permissions and languages apply to every match.
+it. Page mounts, page permissions and languages apply to every match, already in the query - `nextOffset` never counts
+records the user may not see.
 
 A record matches when it contains **every** word of `searchTerm`, in any field and any order. `tables`, `pageUid`
 (with the pages below it) and `languageId` narrow the search. `searchedTables` names what was searched, and every

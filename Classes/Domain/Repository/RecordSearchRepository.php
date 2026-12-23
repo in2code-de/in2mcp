@@ -26,7 +26,8 @@ readonly class RecordSearchRepository
      *
      * @param list<string> $fields Names of existing fields, they go into the query as identifiers
      * @param list<string> $words
-     * @param list<int>|null $pageUids
+     * @param list<int>|null $pageUids Null for no restriction, an empty list finds nothing
+     * @param list<int>|null $languageIds
      * @return list<array<string, mixed>>
      * @throws Exception
      */
@@ -35,10 +36,14 @@ readonly class RecordSearchRepository
         array $fields,
         array $words,
         ?array $pageUids,
-        ?int $languageId,
+        ?array $languageIds,
         int $limit,
         int $offset
     ): array {
+        if ($pageUids === []) {
+            return [];
+        }
+
         $queryBuilder = $this->recordQueryBuilderFactory->create($table, true);
         $queryBuilder
             ->select('*')
@@ -54,10 +59,10 @@ readonly class RecordSearchRepository
             $queryBuilder->andWhere($this->createPageCondition($queryBuilder, $table, $pageUids));
         }
         $languageField = $this->tcaService->getLanguageField($table);
-        if ($languageId !== null && $languageField !== null) {
-            $queryBuilder->andWhere($queryBuilder->expr()->eq(
+        if ($languageIds !== null && $languageField !== null) {
+            $queryBuilder->andWhere($queryBuilder->expr()->in(
                 $languageField,
-                $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)
+                $queryBuilder->createNamedParameter($languageIds, Connection::PARAM_INT_ARRAY)
             ));
         }
 
@@ -117,7 +122,8 @@ readonly class RecordSearchRepository
         string $table,
         array $pageUids
     ): string|CompositeExpression {
-        $pageList = $queryBuilder->createNamedParameter($pageUids, Connection::PARAM_INT_ARRAY);
+        // Not as parameters, a large page tree would exceed their maximum number
+        $pageList = $queryBuilder->quoteArrayBasedValueListToIntegerList($pageUids);
         $condition = $queryBuilder->expr()->in('pid', $pageList);
         if ($table === PageRepository::TABLE_NAME) {
             $pageFields = array_filter([

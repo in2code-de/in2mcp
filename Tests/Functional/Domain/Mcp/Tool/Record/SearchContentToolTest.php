@@ -157,6 +157,41 @@ final class SearchContentToolTest extends AbstractFunctionalTestCase
         self::assertNull($second['results'][0]['nextOffset']);
     }
 
+    public static function offsetScopeDataProvider(): array
+    {
+        return [
+            'every page' => [0],
+            'page with the pages below' => [1],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('offsetScopeDataProvider')]
+    public function nextOffsetDoesNotCountMatchesTheEditorMayNotSee(int $pageUid): void
+    {
+        $this->createMatchesTheEditorMayNotSee();
+        $this->loginAs(self::EDITOR);
+        $arguments = ['searchTerm' => 'needle', 'tables' => ['tt_content'], 'limit' => 1, 'pageUid' => $pageUid];
+
+        $first = $this->callTool('search_content', $arguments);
+        $second = $this->callTool('search_content', $arguments + ['offset' => 1]);
+
+        self::assertSame(['tt_content' => [130]], $this->getUids($first));
+        self::assertSame(1, $first['results'][0]['nextOffset']);
+        self::assertSame(['tt_content' => [110]], $this->getUids($second));
+        self::assertNull($second['results'][0]['nextOffset']);
+    }
+
+    #[Test]
+    public function anEditorWithoutReadablePageFindsNothing(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('be_groups')
+            ->update('be_groups', ['db_mountpoints' => ''], ['uid' => 1]);
+        $this->loginAs(self::EDITOR);
+
+        self::assertSame([], $this->callTool('search_content', ['searchTerm' => 'element'])['results']);
+    }
+
     #[Test]
     public function searchContentSearchesTheDraftsOfAWorkspace(): void
     {
@@ -203,6 +238,39 @@ final class SearchContentToolTest extends AbstractFunctionalTestCase
         $this->expectException(ClientFacingException::class);
         $this->expectExceptionCode($exceptionCode);
         $this->callTool('search_content', $arguments);
+    }
+
+    // Around the two elements 110 and 130 the editor may see, the newest match comes first
+    private function createMatchesTheEditorMayNotSee(): void
+    {
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tt_content');
+        $connection->insert('pages', [
+            'uid' => 6,
+            'pid' => 5,
+            'title' => 'Readable below a page that is not',
+            'perms_everybody' => 31,
+        ]);
+        $pageAndLanguage = [
+            100 => [4, 0],
+            101 => [5, 0],
+            102 => [6, 0],
+            103 => [2, 1],
+            110 => [2, 0],
+            120 => [4, 0],
+            121 => [5, 0],
+            122 => [6, 0],
+            123 => [2, 1],
+            130 => [2, 0],
+        ];
+        foreach ($pageAndLanguage as $uid => [$pageUid, $languageId]) {
+            $connection->insert('tt_content', [
+                'uid' => $uid,
+                'pid' => $pageUid,
+                'sys_language_uid' => $languageId,
+                'CType' => 'text',
+                'header' => 'needle',
+            ]);
+        }
     }
 
     /**
