@@ -240,39 +240,6 @@ final class SearchContentToolTest extends AbstractFunctionalTestCase
         $this->callTool('search_content', $arguments);
     }
 
-    // Around the two elements 110 and 130 the editor may see, the newest match comes first
-    private function createMatchesTheEditorMayNotSee(): void
-    {
-        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tt_content');
-        $connection->insert('pages', [
-            'uid' => 6,
-            'pid' => 5,
-            'title' => 'Readable below a page that is not',
-            'perms_everybody' => 31,
-        ]);
-        $pageAndLanguage = [
-            100 => [4, 0],
-            101 => [5, 0],
-            102 => [6, 0],
-            103 => [2, 1],
-            110 => [2, 0],
-            120 => [4, 0],
-            121 => [5, 0],
-            122 => [6, 0],
-            123 => [2, 1],
-            130 => [2, 0],
-        ];
-        foreach ($pageAndLanguage as $uid => [$pageUid, $languageId]) {
-            $connection->insert('tt_content', [
-                'uid' => $uid,
-                'pid' => $pageUid,
-                'sys_language_uid' => $languageId,
-                'CType' => 'text',
-                'header' => 'needle',
-            ]);
-        }
-    }
-
     /**
      * @return array<string, mixed>
      */

@@ -7,6 +7,7 @@ namespace In2code\In2mcp\Tests\Functional\Domain\Mcp\Tool\Record;
 use In2code\In2mcp\Exception\ClientFacingException;
 use In2code\In2mcp\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Database\ReferenceIndex;
 
 final class FindReferencesToolTest extends AbstractFunctionalTestCase
 {
@@ -68,6 +69,23 @@ final class FindReferencesToolTest extends AbstractFunctionalTestCase
 
         self::assertSame([['tt_content', 1]], $this->getRecords($first['references']));
         self::assertSame([['tt_content', 3]], $this->getRecords($second['references']));
+    }
+
+    #[Test]
+    public function nextOffsetDoesNotCountReferencesTheEditorMayNotSee(): void
+    {
+        $this->createMatchesTheEditorMayNotSee(self::LINK_TO_CONTACT);
+        $this->get(ReferenceIndex::class)->updateIndex(false);
+        $this->loginAs(self::EDITOR);
+        $arguments = ['table' => 'pages', 'uid' => 3, 'limit' => 2];
+
+        $first = $this->callTool('find_references', $arguments);
+        $second = $this->callTool('find_references', $arguments + ['offset' => 2]);
+
+        self::assertSame([['tt_content', 1], ['tt_content', 110]], $this->getRecords($first['references']));
+        self::assertSame(2, $first['nextOffset']);
+        self::assertSame([['tt_content', 130]], $this->getRecords($second['references']));
+        self::assertNull($second['nextOffset']);
     }
 
     #[Test]

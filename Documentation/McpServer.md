@@ -369,8 +369,8 @@ A page outside the page mounts, without read permission or in a language the use
 
 `find_records` returns at most 500 records per call and says which `limit` it applied. While `nextOffset` is not
 null there are more records - the same call with `"offset": <nextOffset>` continues after the last record that was
-looked at. The offset counts the records in the database, those the user may not see included, so a page can hold
-fewer records than the limit and the last page can be empty.
+looked at. Pages and languages are restricted in the
+query, so the offset never counts records the user may not see. The last page can be empty.
 
 ### Full text search
 
@@ -400,7 +400,7 @@ this one? It lists relations, file references, translations and links in texts s
 page can be checked before it is deleted. TYPO3 drops the references to a record from the index as soon as it is
 deleted; links to a page that is gone already are found with `find_records` and `{"contains": "t3://page?uid=616"}`
 on the text fields. A reference is only listed when the user may read the table, the record and the field it is stored in; it pages with `offset`
-and `nextOffset` like `find_records`. The index is maintained by the DataHandler - after an import that bypassed
+and `nextOffset` like `find_records`, and counts only references the user may see. The index is maintained by the DataHandler - after an import that bypassed
 it, update it in the backend first.
 
 ### Fewer fields
@@ -1178,6 +1178,7 @@ A refused read - a page outside of the mounts, a denied table - answers with the
 | `Service\TextExcerptService`   | Cuts the text around a match out of a field                                     |
 | `Service\FileAccessService`    | Finds a file inside the file mounts of the user                                 |
 | `Service\ImagePreviewService`  | Scales an image down for the model                                              |
+| `Service\RecordScopeService`   | Pages and languages of the user as restriction of a query                       |
 | `Service\PagedScanService`     | Pages through rows that are filtered by permissions after reading them          |
 | `Service\FieldSelectionService`| Reduces a returned record to the requested fields                               |
 | `Service\SystemInformationService` | Application context, server url and sites for `get_backend_user`          |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace In2code\In2mcp\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
+use In2code\In2mcp\Domain\Model\RecordScope;
 use In2code\In2mcp\Domain\Service\EmptyFieldService;
 use In2code\In2mcp\Domain\Service\RecordPreparationService;
 use In2code\In2mcp\Domain\Service\TcaService;
@@ -32,6 +33,7 @@ readonly class RecordRepository
         private RecordPreparationService $recordPreparationService,
         private WorkspaceService $workspaceService,
         private EmptyFieldService $emptyFieldService,
+        private RecordScopeRestriction $recordScopeRestriction,
     ) {
     }
 
@@ -84,7 +86,7 @@ readonly class RecordRepository
     }
 
     /**
-     * Records of a table, optionally restricted to a page, to field values and to a language.
+     * Records of a table, optionally restricted to a page and to field values.
      *
      * A pid of null searches the whole installation, which is what a client needs to find a record whose page
      * it does not know - looking for it by trying one page after the other is not a search.
@@ -96,9 +98,9 @@ readonly class RecordRepository
      */
     public function find(
         string $table,
+        RecordScope $scope,
         ?int $pid = null,
         array $filters = [],
-        ?int $languageId = null,
         int $limit = self::DEFAULT_LIMIT,
         int $offset = 0
     ): array {
@@ -115,15 +117,7 @@ readonly class RecordRepository
             );
         }
 
-        $languageField = $this->tcaService->getLanguageField($table);
-        if ($languageId !== null && $languageField !== null) {
-            $queryBuilder->andWhere(
-                $queryBuilder->expr()->eq(
-                    $languageField,
-                    $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)
-                )
-            );
-        }
+        $this->recordScopeRestriction->apply($queryBuilder, $table, $scope);
 
         foreach ($filters as $fieldName => $value) {
             $this->assertFilterableField($table, (string)$fieldName);

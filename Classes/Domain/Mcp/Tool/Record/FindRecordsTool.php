@@ -6,11 +6,13 @@ namespace In2code\In2mcp\Domain\Mcp\Tool\Record;
 
 use Doctrine\DBAL\Exception;
 use In2code\In2mcp\Domain\Mcp\Tool\AbstractTool;
+use In2code\In2mcp\Domain\Model\RecordScope;
 use In2code\In2mcp\Domain\Repository\RecordRepository;
 use In2code\In2mcp\Domain\Service\BackendUserService;
 use In2code\In2mcp\Domain\Service\FieldSelectionService;
 use In2code\In2mcp\Domain\Service\PagedScanService;
 use In2code\In2mcp\Domain\Service\RecordAccessService;
+use In2code\In2mcp\Domain\Service\RecordScopeService;
 use In2code\In2mcp\Domain\Service\TableAccessService;
 use In2code\In2mcp\Exception\TableNotAccessibleException;
 use In2code\In2mcp\Exception\ToolExecutionException;
@@ -30,6 +32,7 @@ class FindRecordsTool extends AbstractTool
         private readonly RecordAccessService $recordAccessService,
         private readonly FieldSelectionService $fieldSelectionService,
         private readonly PagedScanService $pagedScanService,
+        private readonly RecordScopeService $recordScopeService,
     ) {
     }
 
@@ -114,14 +117,18 @@ class FindRecordsTool extends AbstractTool
             $this->getArrayArgument($arguments, 'returnFields')
         );
         $languageId = $this->getIntArgument($arguments, 'languageId');
+        $scope = new RecordScope(
+            $this->recordScopeService->getPageUids(),
+            $this->recordScopeService->getLanguageIds($table, $languageId === self::ANY_LANGUAGE ? null : $languageId)
+        );
         $filters = $this->getArrayArgument($arguments, 'filters');
         $limit = $this->recordRepository->getLimit($this->getIntArgument($arguments, 'limit'));
 
         $findBatch = fn (int $offset): array => $this->recordRepository->find(
             $table,
+            $scope,
             $pid === self::ANY_PAGE ? null : $pid,
             $filters,
-            $languageId === self::ANY_LANGUAGE ? null : $languageId,
             $limit,
             $offset
         );

@@ -87,7 +87,7 @@ class FindReferencesTool extends AbstractTool
         $limit = $this->getIntArgument($arguments, 'limit');
         $limit = $limit < 1 ? self::DEFAULT_LIMIT : min($limit, self::MAXIMUM_LIMIT);
         $offset = max(0, $this->getIntArgument($arguments, 'offset'));
-        $result = $this->pagedScanService->collect(
+        $result = $this->pagedScanService->collectVisible(
             fn (int $offset): array => $this->referenceRepository->findReferencesTo($table, $uid, $limit, $offset),
             fn (array $row): ?array => $this->getReadableReference($row),
             $limit,

@@ -18,6 +18,54 @@ final class RecordToolsTest extends AbstractFunctionalTestCase
         __DIR__ . '/../../../../Fixtures/Extensions/in2mcp_fixture',
     ];
 
+    public static function invisibleMatchesDataProvider(): array
+    {
+        return [
+            'every page and language' => [[]],
+            'one page' => [['pid' => 2]],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $scope
+     */
+    #[Test]
+    #[DataProvider('invisibleMatchesDataProvider')]
+    public function nextOffsetOfFindRecordsDoesNotCountRecordsTheEditorMayNotSee(array $scope): void
+    {
+        $this->createMatchesTheEditorMayNotSee();
+        $this->loginAs(self::EDITOR);
+        $filters = ['header' => ['contains' => 'needle']];
+        $arguments = ['table' => 'tt_content', 'filters' => $filters, 'limit' => 1] + $scope;
+
+        $first = $this->callTool('find_records', $arguments);
+        $second = $this->callTool('find_records', $arguments + ['offset' => 1]);
+        $third = $this->callTool('find_records', $arguments + ['offset' => 2]);
+
+        self::assertSame([110], array_map('intval', array_column($first['records'], 'uid')));
+        self::assertSame(1, $first['nextOffset']);
+        self::assertSame([130], array_map('intval', array_column($second['records'], 'uid')));
+        self::assertContains($second['nextOffset'], [null, 2]);
+        self::assertSame([], $third['records']);
+        self::assertNull($third['nextOffset']);
+    }
+
+    #[Test]
+    public function findRecordsTellsNothingAboutALanguageOrPageTheEditorMayNotSee(): void
+    {
+        $this->createMatchesTheEditorMayNotSee();
+        $this->loginAs(self::EDITOR);
+
+        $translations = $this->callTool('find_records', ['table' => 'tt_content', 'languageId' => 1, 'limit' => 1]);
+        $page = $this->callTool('find_records', ['table' => 'pages', 'filters' => ['uid' => 6], 'limit' => 1]);
+        $subpages = $this->callTool('find_records', ['table' => 'pages', 'pid' => 1, 'limit' => 2, 'offset' => 2]);
+
+        foreach ([$translations, $page, $subpages] as $result) {
+            self::assertSame([], $result['records']);
+            self::assertNull($result['nextOffset']);
+        }
+    }
+
     #[Test]
     public function getRecordReturnsARecordOfTheMount(): void
     {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace In2code\In2mcp\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
+use In2code\In2mcp\Domain\Model\RecordScope;
 use In2code\In2mcp\Domain\Service\TcaService;
-use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 
@@ -18,6 +18,7 @@ readonly class RecordSearchRepository
     public function __construct(
         private RecordQueryBuilderFactory $recordQueryBuilderFactory,
         private TcaService $tcaService,
+        private RecordScopeRestriction $recordScopeRestriction,
     ) {
     }
 
@@ -26,8 +27,6 @@ readonly class RecordSearchRepository
      *
      * @param list<string> $fields Names of existing fields, they go into the query as identifiers
      * @param list<string> $words
-     * @param list<int>|null $pageUids Null for no restriction, an empty list finds nothing
-     * @param list<int>|null $languageIds
      * @return list<array<string, mixed>>
      * @throws Exception
      */
@@ -35,15 +34,10 @@ readonly class RecordSearchRepository
         string $table,
         array $fields,
         array $words,
-        ?array $pageUids,
-        ?array $languageIds,
+        RecordScope $scope,
         int $limit,
         int $offset
     ): array {
-        if ($pageUids === []) {
-            return [];
-        }
-
         $queryBuilder = $this->recordQueryBuilderFactory->create($table, true);
         $queryBuilder
             ->select('*')
@@ -55,16 +49,7 @@ readonly class RecordSearchRepository
         foreach ($words as $word) {
             $queryBuilder->andWhere($this->createWordCondition($queryBuilder, $table, $fields, $word));
         }
-        if ($pageUids !== null) {
-            $queryBuilder->andWhere($this->createPageCondition($queryBuilder, $table, $pageUids));
-        }
-        $languageField = $this->tcaService->getLanguageField($table);
-        if ($languageIds !== null && $languageField !== null) {
-            $queryBuilder->andWhere($queryBuilder->expr()->in(
-                $languageField,
-                $queryBuilder->createNamedParameter($languageIds, Connection::PARAM_INT_ARRAY)
-            ));
-        }
+        $this->recordScopeRestriction->apply($queryBuilder, $table, $scope);
 
         return $queryBuilder->executeQuery()->fetchAllAssociative();
     }
@@ -112,30 +97,5 @@ readonly class RecordSearchRepository
                     $queryBuilder->quoteArrayBasedValueListToStringList($recordTypes)
                 )
             );
-    }
-
-    /**
-     * @param list<int> $pageUids
-     */
-    private function createPageCondition(
-        QueryBuilder $queryBuilder,
-        string $table,
-        array $pageUids
-    ): string|CompositeExpression {
-        // Not as parameters, a large page tree would exceed their maximum number
-        $pageList = $queryBuilder->quoteArrayBasedValueListToIntegerList($pageUids);
-        $condition = $queryBuilder->expr()->in('pid', $pageList);
-        if ($table === PageRepository::TABLE_NAME) {
-            $pageFields = array_filter([
-                'uid',
-                $this->tcaService->getTranslationParentField($table),
-                $this->tcaService->isWorkspaceAware($table) ? 't3ver_oid' : null,
-            ]);
-            $condition = $queryBuilder->expr()->or(...array_map(
-                static fn (string $pageField): string => $queryBuilder->expr()->in($pageField, $pageList),
-                array_values($pageFields)
-            ));
-        }
-        return $condition;
     }
 }

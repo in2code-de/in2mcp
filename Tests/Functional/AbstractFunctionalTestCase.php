@@ -10,6 +10,7 @@ use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
@@ -79,6 +80,40 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
         $backendUser = $this->setUpBackendUser($userUid);
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
         $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect(max(0, $backendUser->workspace)));
+    }
+
+    // The editor may see 110 and 130 only, the others are on pages or in a language without access
+    protected function createMatchesTheEditorMayNotSee(string $bodytext = ''): void
+    {
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tt_content');
+        $connection->insert('pages', [
+            'uid' => 6,
+            'pid' => 5,
+            'title' => 'Readable below a page that is not',
+            'perms_everybody' => 31,
+        ]);
+        $pageAndLanguage = [
+            100 => [4, 0],
+            101 => [5, 0],
+            102 => [6, 0],
+            103 => [2, 1],
+            110 => [2, 0],
+            120 => [4, 0],
+            121 => [5, 0],
+            122 => [6, 0],
+            123 => [2, 1],
+            130 => [2, 0],
+        ];
+        foreach ($pageAndLanguage as $uid => [$pageUid, $languageId]) {
+            $connection->insert('tt_content', [
+                'uid' => $uid,
+                'pid' => $pageUid,
+                'sys_language_uid' => $languageId,
+                'CType' => 'text',
+                'header' => 'needle',
+                'bodytext' => $bodytext,
+            ]);
+        }
     }
 
     /**

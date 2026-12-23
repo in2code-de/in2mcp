@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace In2code\In2mcp\Domain\Service;
 
 use Doctrine\DBAL\Exception;
+use In2code\In2mcp\Domain\Model\RecordScope;
 use In2code\In2mcp\Domain\Repository\PageRepository;
 use In2code\In2mcp\Domain\Repository\RecordSearchRepository;
 use In2code\In2mcp\Exception\TableNotAccessibleException;
@@ -14,15 +15,12 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 
 /**
  * Searches the same tables and fields as the live search of the backend, which does not look at exclude fields -
- * here a field the user may not read is not searched, otherwise a match would tell what is in it. For the same reason
- * pages and languages are restricted in the query already: "nextOffset" counts its rows.
+ * here a field the user may not read is not searched, otherwise a match would tell what is in it.
  */
 readonly class ContentSearchService
 {
     public const ANY_LANGUAGE = -2;
 
-    private const ALL_LANGUAGES = -1;
-    private const DEFAULT_LANGUAGE = 0;
     private const MAXIMUM_WORDS = 10;
     private const BATCH_SIZE = 100;
 
@@ -33,7 +31,7 @@ readonly class ContentSearchService
         private RecordAccessService $recordAccessService,
         private TcaService $tcaService,
         private WorkspaceService $workspaceService,
-        private BackendUserService $backendUserService,
+        private RecordScopeService $recordScopeService,
         private PagedScanService $pagedScanService,
         private TextExcerptService $textExcerptService,
     ) {
@@ -110,39 +108,7 @@ readonly class ContentSearchService
                 1798020008
             );
         }
-        if ($pageUid === 0 && $this->backendUserService->hasFullTreeAccess()) {
-            return null;
-        }
-
-        $rootUids = $pageUid > 0 ? [$pageUid] : array_filter(
-            $this->backendUserService->getWebMounts(),
-            fn (int $mountUid): bool => $this->backendUserService->isInWebMount($mountUid)
-        );
-        $pageUids = array_map(
-            fn (int $rootUid): array => $this->pageRepository->findReadableSubtreeUids($rootUid),
-            array_values($rootUids)
-        );
-        return array_values(array_unique(array_merge(...$pageUids)));
-    }
-
-    /**
-     * The same languages as RecordAccessService, which allows the default language of the page tree to everybody
-     *
-     * @return list<int>|null Null for no restriction
-     * @throws UserNotFoundException
-     */
-    private function getLanguageIds(string $table, int $languageId): ?array
-    {
-        $languageIds = $this->backendUserService->getAllowedLanguageIds();
-        if ($languageId !== self::ANY_LANGUAGE) {
-            $languageIds = [$languageId];
-        } elseif ($languageIds !== null) {
-            $languageIds[] = self::ALL_LANGUAGES;
-            if ($table === PageRepository::TABLE_NAME) {
-                $languageIds[] = self::DEFAULT_LANGUAGE;
-            }
-        }
-        return $languageIds;
+        return $this->recordScopeService->getPageUids($pageUid);
     }
 
     /**
@@ -184,14 +150,16 @@ readonly class ContentSearchService
         int $offset
     ): array {
         $fields = $this->tcaService->getSearchableFields($table);
-        $languageIds = $this->getLanguageIds($table, $languageId);
+        $scope = new RecordScope($pageUids, $this->recordScopeService->getLanguageIds(
+            $table,
+            $languageId === self::ANY_LANGUAGE ? null : $languageId
+        ));
         $result = $this->pagedScanService->collect(
             fn (int $batchOffset): array => $this->recordSearchRepository->find(
                 $table,
                 $fields,
                 $words,
-                $pageUids,
-                $languageIds,
+                $scope,
                 self::BATCH_SIZE,
                 $batchOffset
             ),
